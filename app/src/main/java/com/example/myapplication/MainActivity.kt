@@ -48,6 +48,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -122,6 +123,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Email
@@ -130,6 +132,10 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Switch
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.TextButton
@@ -137,6 +143,7 @@ import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
@@ -1956,10 +1963,47 @@ fun FriendsDialog(
 }
 
 @Composable
+fun SettingsSectionCard(
+    icon: String,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = 16.dp)
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(text = icon, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(end = 16.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
 fun SettingsScreen(
     pinkTheme: Boolean,
     onThemeChange: (Boolean) -> Unit
 ) {
+    var currentDestination by remember { mutableStateOf<String?>(null) } // null = main, "account", "notifications", "appearance", "data"
+    
+    BackHandler(enabled = currentDestination != null) {
+        currentDestination = null
+    }
+
     var showDeveloperDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var newNickname by remember { mutableStateOf("") }
@@ -1968,7 +2012,6 @@ fun SettingsScreen(
 
     val context = LocalContext.current
     val prefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
-    // Используем состояние для мгновенного обновления UI после смены ника
     var currentNickname by remember { mutableStateOf(prefs.getString(NICKNAME_KEY, "") ?: "") }
         
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -1993,246 +2036,33 @@ fun SettingsScreen(
     ) {
         Text("Настройки", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 24.dp))
         
-        // Раздел: Аккаунт
-        Text("👤 Аккаунт", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp, start = 4.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                val currentEmail = prefs.getString("email", "") ?: ""
-                if (currentEmail.isNotBlank()) {
-                    Text(text = "Email", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                    Text(text = currentEmail, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
-                }
-                
-                Text(text = "Никнейм", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = if (currentNickname.isNotBlank()) currentNickname else "не указан",
-                        fontWeight = FontWeight.Bold
-                    )
-                    TextButton(onClick = { 
-                        newNickname = currentNickname
-                        renameError = null
-                        showRenameDialog = true 
-                    }) {
-                        Text("Изменить")
-                    }
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                var showPasswordDialog by remember { mutableStateOf(false) }
-                OutlinedButton(onClick = { showPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Изменить пароль")
-                }
-                if (showPasswordDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showPasswordDialog = false },
-                        title = { Text("Смена пароля") },
-                        text = { Text("Отправить ссылку для сброса пароля на вашу почту ($currentEmail)?") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                FirebaseAuth.getInstance().sendPasswordResetEmail(currentEmail)
-                                    .addOnSuccessListener {
-                                        Toast.makeText(context, "Ссылка отправлена на почту", Toast.LENGTH_SHORT).show()
-                                    }
-                                    .addOnFailureListener { e ->
-                                        Toast.makeText(context, "Ошибка: ${e.message}", Toast.LENGTH_SHORT).show()
-                                    }
-                                showPasswordDialog = false
-                            }) { Text("Отправить") }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showPasswordDialog = false }) { Text("Отмена") }
-                        }
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-                
-                var showDeleteDialog by remember { mutableStateOf(false) }
-                TextButton(onClick = { showDeleteDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Удалить аккаунт", color = MaterialTheme.colorScheme.error)
-                }
-                if (showDeleteDialog) {
-                    AlertDialog(
-                        onDismissRequest = { showDeleteDialog = false },
-                        title = { Text("Удалить аккаунт?") },
-                        text = { Text("Вы уверены? Это навсегда удалит ваши настройки и колоды из облака. Это действие невозможно отменить.") },
-                        confirmButton = {
-                            TextButton(onClick = {
-                                showDeleteDialog = false
-                                val user = FirebaseAuth.getInstance().currentUser
-                                if (user != null && currentNickname.isNotBlank()) {
-                                    // Удаляем данные из Realtime Database
-                                    FirebaseDatabase.getInstance().getReference("users/$currentNickname").removeValue()
-                                    // Само удаление аккаунта в Firebase Auth
-                                    user.delete().addOnCompleteListener { task ->
-                                        if (task.isSuccessful) {
-                                            // Очищаем локальные данные, чтобы при перезапуске выбросило на окно регистрации
-                                            prefs.edit().clear().apply()
-                                            context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-                                            context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
-                                            Toast.makeText(context, "Аккаунт удален", Toast.LENGTH_SHORT).show()
-                                            // Перезапускаем приложение
-                                            val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                                            intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                                            context.startActivity(intent)
-                                            Runtime.getRuntime().exit(0)
-                                        } else {
-                                            Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                }
-                            }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
-                        },
-                        dismissButton = {
-                            TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") }
-                        }
-                    )
-                }
-            }
-        }
+        SettingsSectionCard(
+            icon = "👤",
+            title = "Аккаунт",
+            subtitle = if (currentNickname.isNotBlank()) "Ник: $currentNickname" else "Управление профилем и паролем",
+            onClick = { currentDestination = "account" }
+        )
         
-        // Раздел: Уведомления
-        Text("🔔 Уведомления", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp, start = 4.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                var pushEnabled by remember { mutableStateOf(prefs.getBoolean("push_enabled", true)) }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                        Text("Уведомления о сообщениях", fontWeight = FontWeight.Bold)
-                        Text("Уведомления из чата, новые колоды и запросы в друзья", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                    }
-                    Switch(
-                        checked = pushEnabled,
-                        onCheckedChange = { isChecked ->
-                            pushEnabled = isChecked
-                            prefs.edit().putBoolean("push_enabled", isChecked).apply()
-                            
-                            if (isChecked) {
-                                // Восстанавливаем токен, если включили
-                                FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-                                    FirebaseDatabase.getInstance().getReference("users/$currentNickname/fcmToken").setValue(token)
-                                }
-                            } else {
-                                // Удаляем токен из базы, чтобы сервер физически не мог прислать пуш
-                                FirebaseDatabase.getInstance().getReference("users/$currentNickname/fcmToken").removeValue()
-                            }
-                        }
-                    )
-                }
-                
-                Spacer(modifier = Modifier.height(16.dp))
-                
-                var studyRemindersEnabled by remember { mutableStateOf(prefs.getBoolean("study_reminders_enabled", true)) }
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                        Text("Напоминания об учебе", fontWeight = FontWeight.Bold)
-                        Text("Напоминать о ежедневном задании в 14:00 и 20:00", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
-                    }
-                    Switch(
-                        checked = studyRemindersEnabled,
-                        onCheckedChange = { isChecked ->
-                            studyRemindersEnabled = isChecked
-                            prefs.edit().putBoolean("study_reminders_enabled", isChecked).apply()
-                            
-                            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-                            val intent = Intent(context, StudyReminderReceiver::class.java)
-                            
-                            val pendingIntent14 = PendingIntent.getBroadcast(context, 14, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            val pendingIntent20 = PendingIntent.getBroadcast(context, 20, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-                            
-                            if (isChecked) {
-                                scheduleDailyAlarms(context)
-                            } else {
-                                alarmManager.cancel(pendingIntent14)
-                                alarmManager.cancel(pendingIntent20)
-                            }
-                        }
-                    )
-                }
-            }
-        }
+        SettingsSectionCard(
+            icon = "🔔",
+            title = "Уведомления",
+            subtitle = "Пуш-уведомления и напоминания об учебе",
+            onClick = { currentDestination = "notifications" }
+        )
         
-        // Раздел: Внешний вид
-        Text("🎨 Внешний вид", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp, start = 4.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Цветовая тема", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 8.dp))
-                
-                var localThemeState by remember(pinkTheme) { mutableStateOf(pinkTheme) }
-                
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                    SegmentedButton(
-                        selected = !localThemeState,
-                        onClick = { 
-                            localThemeState = false
-                            onThemeChange(false) 
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                        modifier = Modifier.weight(1f)
-                    ) { Text("BLUE") }
-                    SegmentedButton(
-                        selected = localThemeState,
-                        onClick = { 
-                            localThemeState = true
-                            onThemeChange(true) 
-                        },
-                        shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                        modifier = Modifier.weight(1f)
-                    ) { Text("ROSE") }
-                }
-            }
-        }
+        SettingsSectionCard(
+            icon = "🎨",
+            title = "Внешний вид",
+            subtitle = "Цветовая тема приложения",
+            onClick = { currentDestination = "appearance" }
+        )
         
-        // Раздел: Данные и Память
-        Text("⚙️ Данные", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 8.dp, start = 4.dp))
-        Card(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Резервное копирование", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
-                Text(
-                    "Сохраните ваши колоды и переписки в файл .zip (можно сохранить в Google Диск).",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
-                    modifier = Modifier.padding(bottom = 16.dp)
-                )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { 
-                        val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                        exportLauncher.launch("catcards_backup_$date.zip") 
-                    }, modifier = Modifier.weight(1f)) {
-                        Text("Экспорт")
-                    }
-                    OutlinedButton(onClick = { importLauncher.launch("application/zip") }, modifier = Modifier.weight(1f)) {
-                        Text("Импорт")
-                    }
-                }
-            }
-        }
+        SettingsSectionCard(
+            icon = "⚙️",
+            title = "Данные",
+            subtitle = "Резервное копирование и восстановление",
+            onClick = { currentDestination = "data" }
+        )
         
         Spacer(Modifier.weight(1f))
         
@@ -2240,6 +2070,250 @@ fun SettingsScreen(
             onClick = { showDeveloperDialog = true },
             modifier = Modifier.fillMaxWidth()
         ) { Text("Режим разработчика", color = Color.Gray) }
+    }
+
+    if (currentDestination != null) {
+        @OptIn(ExperimentalMaterial3Api::class)
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        ModalBottomSheet(
+            onDismissRequest = { currentDestination = null },
+            sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.9f)
+                    .padding(horizontal = 24.dp, vertical = 16.dp)
+                    .verticalScroll(rememberScrollState())
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val titleText = when (currentDestination) {
+                        "account" -> "👤 Аккаунт"
+                        "notifications" -> "🔔 Уведомления"
+                        "appearance" -> "🎨 Внешний вид"
+                        "data" -> "⚙️ Данные"
+                        else -> "Настройки"
+                    }
+                    Text(titleText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    IconButton(onClick = { currentDestination = null }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Закрыть")
+                    }
+                }
+
+                when (currentDestination) {
+                    "account" -> {
+                        val currentEmail = prefs.getString("email", "") ?: ""
+                        if (currentEmail.isNotBlank()) {
+                            Text(text = "Email", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                            Text(text = currentEmail, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
+                        }
+                        
+                        Text(text = "Никнейм", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (currentNickname.isNotBlank()) currentNickname else "не указан",
+                                fontWeight = FontWeight.Bold
+                            )
+                            TextButton(onClick = { 
+                                newNickname = currentNickname
+                                renameError = null
+                                showRenameDialog = true 
+                            }) {
+                                Text("Изменить")
+                            }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        var showPasswordDialog by remember { mutableStateOf(false) }
+                        OutlinedButton(onClick = { showPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Изменить пароль")
+                        }
+                        if (showPasswordDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showPasswordDialog = false },
+                                title = { Text("Смена пароля") },
+                                text = { Text("Отправить ссылку для сброса пароля на вашу почту ($currentEmail)?") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        FirebaseAuth.getInstance().sendPasswordResetEmail(currentEmail)
+                                            .addOnSuccessListener {
+                                                Toast.makeText(context, "Ссылка отправлена на почту", Toast.LENGTH_SHORT).show()
+                                            }
+                                            .addOnFailureListener { e ->
+                                                Toast.makeText(context, "Ошибка: ${e.message}", Toast.LENGTH_SHORT).show()
+                                            }
+                                        showPasswordDialog = false
+                                    }) { Text("Отправить") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showPasswordDialog = false }) { Text("Отмена") }
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+                        
+                        var showDeleteDialog by remember { mutableStateOf(false) }
+                        TextButton(onClick = { showDeleteDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                            Text("Удалить аккаунт", color = MaterialTheme.colorScheme.error)
+                        }
+                        if (showDeleteDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showDeleteDialog = false },
+                                title = { Text("Удалить аккаунт?") },
+                                text = { Text("Вы уверены? Это навсегда удалит ваши настройки и колоды из облака. Это действие невозможно отменить.") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        showDeleteDialog = false
+                                        val user = FirebaseAuth.getInstance().currentUser
+                                        if (user != null && currentNickname.isNotBlank()) {
+                                            FirebaseDatabase.getInstance().getReference("users/$currentNickname").removeValue()
+                                            user.delete().addOnCompleteListener { task ->
+                                                if (task.isSuccessful) {
+                                                    prefs.edit().clear().apply()
+                                                    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+                                                    context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+                                                    Toast.makeText(context, "Аккаунт удален", Toast.LENGTH_SHORT).show()
+                                                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                                                    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                                    context.startActivity(intent)
+                                                    Runtime.getRuntime().exit(0)
+                                                } else {
+                                                    Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
+                                                }
+                                            }
+                                        }
+                                    }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") }
+                                }
+                            )
+                        }
+                    }
+                    "notifications" -> {
+                        var pushEnabled by remember { mutableStateOf(prefs.getBoolean("push_enabled", true)) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                Text("Уведомления о сообщениях", fontWeight = FontWeight.Bold)
+                                Text("Уведомления из чата, новые колоды и запросы в друзья", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            }
+                            Switch(
+                                checked = pushEnabled,
+                                onCheckedChange = { isChecked ->
+                                    pushEnabled = isChecked
+                                    prefs.edit().putBoolean("push_enabled", isChecked).apply()
+                                    
+                                    if (isChecked) {
+                                        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+                                            FirebaseDatabase.getInstance().getReference("users/$currentNickname/fcmToken").setValue(token)
+                                        }
+                                    } else {
+                                        FirebaseDatabase.getInstance().getReference("users/$currentNickname/fcmToken").removeValue()
+                                    }
+                                }
+                            )
+                        }
+                        
+                        Spacer(modifier = Modifier.height(16.dp))
+                        
+                        var studyRemindersEnabled by remember { mutableStateOf(prefs.getBoolean("study_reminders_enabled", true)) }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                Text("Напоминания об учебе", fontWeight = FontWeight.Bold)
+                                Text("Напоминать о ежедневном задании в 14:00 и 20:00", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                            }
+                            Switch(
+                                checked = studyRemindersEnabled,
+                                onCheckedChange = { isChecked ->
+                                    studyRemindersEnabled = isChecked
+                                    prefs.edit().putBoolean("study_reminders_enabled", isChecked).apply()
+                                    
+                                    val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                                    val intent = Intent(context, StudyReminderReceiver::class.java)
+                                    
+                                    val pendingIntent14 = PendingIntent.getBroadcast(context, 14, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                                    val pendingIntent20 = PendingIntent.getBroadcast(context, 20, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+                                    
+                                    if (isChecked) {
+                                        scheduleDailyAlarms(context)
+                                    } else {
+                                        alarmManager.cancel(pendingIntent14)
+                                        alarmManager.cancel(pendingIntent20)
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    "appearance" -> {
+                        Text("Цветовая тема", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 8.dp))
+                        
+                        var localThemeState by remember(pinkTheme) { mutableStateOf(pinkTheme) }
+                        
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                            SegmentedButton(
+                                selected = !localThemeState,
+                                onClick = { 
+                                    localThemeState = false
+                                    onThemeChange(false) 
+                                },
+                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("BLUE") }
+                            SegmentedButton(
+                                selected = localThemeState,
+                                onClick = { 
+                                    localThemeState = true
+                                    onThemeChange(true) 
+                                },
+                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
+                                modifier = Modifier.weight(1f)
+                            ) { Text("ROSE") }
+                        }
+                    }
+                    "data" -> {
+                        Text("Резервное копирование", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
+                        Text(
+                            "Сохраните ваши колоды и переписки в файл .zip (можно сохранить в Google Диск).",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { 
+                                val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
+                                exportLauncher.launch("catcards_backup_$date.zip") 
+                            }, modifier = Modifier.weight(1f)) {
+                                Text("Экспорт")
+                            }
+                            OutlinedButton(onClick = { importLauncher.launch("application/zip") }, modifier = Modifier.weight(1f)) {
+                                Text("Импорт")
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
     
     if (showRenameDialog) {
@@ -2276,24 +2350,18 @@ fun SettingsScreen(
                     isRenaming = true
                     val db = FirebaseDatabase.getInstance()
                     
-                    // 1. Проверяем, свободен ли новый ник
                     db.getReference("users/$newNickname").addListenerForSingleValueEvent(object : ValueEventListener {
                         override fun onDataChange(snapshot: DataSnapshot) {
                             if (snapshot.exists()) {
                                 renameError = "Этот ник уже занят!"
                                 isRenaming = false
                             } else {
-                                // 2. Копируем все данные со старого узла на новый
                                 db.getReference("users/$currentNickname").addListenerForSingleValueEvent(object : ValueEventListener {
                                     override fun onDataChange(oldDataSnapshot: DataSnapshot) {
                                         val data = oldDataSnapshot.value
-                                        
-                                        // 3. Записываем в новый узел и удаляем старый
                                         db.getReference("users/$newNickname").setValue(data).addOnCompleteListener { task ->
                                             if (task.isSuccessful) {
                                                 db.getReference("users/$currentNickname").removeValue()
-                                                
-                                                // Обновляем локальные настройки
                                                 prefs.edit().putString(NICKNAME_KEY, newNickname).apply()
                                                 currentNickname = newNickname
                                                 showRenameDialog = false
