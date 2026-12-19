@@ -62,5 +62,8 @@ dependencies {
     implementation("com.google.firebase:firebase-functions") // Проверка email-кодов через Cloud Functions
     implementation("com.google.firebase:firebase-storage")  // Для скачивания CSV колод
     implementation("com.google.firebase:firebase-messaging:24.0.0") // Push-уведомления через FCM
-    
+    implementation("com.google.android.gms:play-services-auth:21.3.0")
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
+    implementation("androidx.work:work-runtime-ktx:2.9.0")
 }

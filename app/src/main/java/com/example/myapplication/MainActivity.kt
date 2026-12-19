@@ -2,6 +2,7 @@ package com.example.myapplication
 
 import android.Manifest
 import android.R
+import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -123,6 +124,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.activity.result.IntentSenderRequest
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Settings
@@ -186,6 +191,7 @@ import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -783,9 +789,15 @@ class MainActivity : ComponentActivity() {
                                 !context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
                                     .getString(NICKNAME_KEY, null).isNullOrBlank())
                         }
+                        var backupSetupCompleted by remember {
+                            mutableStateOf(context.getSharedPreferences(NICKNAME_PREFS,
+                                MODE_PRIVATE
+                            )
+                                .getBoolean("backup_setup_completed", false))
+                        }
                         // Keep the system Back button from finishing the activity on screens
                         // outside the study session, including registration.
-                        BackHandler(enabled = !hasNickname) {
+                        BackHandler(enabled = !hasNickname || !backupSetupCompleted) {
                             // Intentionally stay on the current screen.
                         }
                         if (!hasNickname) {
@@ -832,6 +844,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                     hasNickname = true
                                 }
+                            )
+                        } else if (!backupSetupCompleted) {
+                            BackupSetupScreen(
+                                onComplete = { backupSetupCompleted = true }
                             )
                         } else {
                             // Передаем OnThemeChange в FlashcardApp, чтобы она могла поменять тему
@@ -1097,6 +1113,98 @@ private fun AuthScreen(
                 TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text("Закрыть") }
             }
         )
+    }
+}
+
+@Composable
+fun BackupSetupScreen(onComplete: () -> Unit) {
+    val context = LocalContext.current
+    val prefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+    var selectedFrequency by remember { mutableStateOf(prefs.getInt("backup_frequency", 0)) }
+    var isConfiguring by remember { mutableStateOf(false) }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    
+    val coroutineScope = rememberCoroutineScope()
+    val driveBackupManager = remember { GoogleDriveBackupManager(context) }
+    val authLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartIntentSenderForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK) {
+            prefs.edit().putInt("backup_frequency", selectedFrequency).putBoolean("backup_setup_completed", true).apply()
+            CloudBackupWorker.schedule(context, selectedFrequency)
+            onComplete()
+        } else {
+            errorMsg = "Авторизация отменена. Попробуйте еще раз или выберите 'Не делать'."
+            isConfiguring = false
+        }
+    }
+
+    Column(
+        modifier = Modifier.fillMaxSize().padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Text("Облачное сохранение ☁️", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 16.dp))
+        Text("Как часто вы хотите автоматически сохранять колоды в Google Диск?", textAlign = TextAlign.Center, modifier = Modifier.padding(bottom = 24.dp))
+        
+        val options = listOf(
+            0 to "Не делать",
+            3 to "Раз в 3 дня",
+            7 to "Раз в неделю",
+            30 to "Раз в месяц"
+        )
+        
+        options.forEach { (days, label) ->
+            Row(
+                modifier = Modifier.fillMaxWidth().clickable { selectedFrequency = days }.padding(vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = selectedFrequency == days,
+                    onClick = { selectedFrequency = days }
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(label, style = MaterialTheme.typography.bodyLarge)
+            }
+        }
+        
+        errorMsg?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 16.dp), textAlign = TextAlign.Center)
+        }
+        
+        Spacer(modifier = Modifier.height(32.dp))
+        
+        Button(
+            onClick = {
+                if (selectedFrequency > 0) {
+                    isConfiguring = true
+                    errorMsg = null
+                    coroutineScope.launch {
+                        try {
+                            driveBackupManager.getAccessToken() // Пытаемся авторизоваться
+                            prefs.edit().putInt("backup_frequency", selectedFrequency).putBoolean("backup_setup_completed", true).apply()
+                            CloudBackupWorker.schedule(context, selectedFrequency)
+                            onComplete()
+                        } catch (e: GoogleDriveBackupManager.ResolutionRequiredException) {
+                            e.pendingIntent?.intentSender?.let { sender ->
+                                authLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                            }
+                        } catch (e: Exception) {
+                            errorMsg = "Ошибка: ${e.message}"
+                            isConfiguring = false
+                        }
+                    }
+                } else {
+                    prefs.edit().putInt("backup_frequency", 0).putBoolean("backup_setup_completed", true).apply()
+                    CloudBackupWorker.schedule(context, 0)
+                    onComplete()
+                }
+            },
+            enabled = !isConfiguring,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isConfiguring) "Настройка..." else "Продолжить")
+        }
     }
 }
 
@@ -2292,9 +2400,100 @@ fun SettingsScreen(
                         }
                     }
                     "data" -> {
-                        Text("Резервное копирование", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
+                        var cloudBackupStatus by remember { mutableStateOf<String?>(null) }
+                        var isCloudWorking by remember { mutableStateOf(false) }
+                        var backupFrequency by remember { mutableStateOf(prefs.getInt("backup_frequency", 0)) }
+                        var pendingFrequencyToSet by remember { mutableStateOf<Int?>(null) }
+                        
+                        val coroutineScope = rememberCoroutineScope()
+                        val driveBackupManager = remember { GoogleDriveBackupManager(context) }
+                        val authLauncher = rememberLauncherForActivityResult(
+                            contract = ActivityResultContracts.StartIntentSenderForResult()
+                        ) { result ->
+                            if (result.resultCode == Activity.RESULT_OK) {
+                                pendingFrequencyToSet?.let { freq ->
+                                    backupFrequency = freq
+                                    prefs.edit().putInt("backup_frequency", freq).apply()
+                                    CloudBackupWorker.schedule(context, freq)
+                                    pendingFrequencyToSet = null
+                                    cloudBackupStatus = "Авторизация пройдена. Частота бэкапа сохранена."
+                                } ?: run {
+                                    cloudBackupStatus = "Авторизация пройдена. Повторите операцию."
+                                }
+                            } else {
+                                cloudBackupStatus = "Ошибка авторизации или отмена"
+                                isCloudWorking = false
+                                pendingFrequencyToSet = null
+                            }
+                        }
+
+                        val performCloudBackup = {
+                            coroutineScope.launch {
+                                isCloudWorking = true
+                                cloudBackupStatus = "Авторизация..."
+                                try {
+                                    val token = driveBackupManager.getAccessToken()
+                                    cloudBackupStatus = "Подготовка данных..."
+                                    
+                                    val zipBytes = withContext(Dispatchers.IO) {
+                                        val outputStream = ByteArrayOutputStream()
+                                        createBackup(context, outputStream)
+                                        outputStream.toByteArray()
+                                    }
+                                    
+                                    cloudBackupStatus = "Загрузка в Google Drive..."
+                                    val existingFile = driveBackupManager.findBackupFile(token, "catcards_backup.zip")
+                                    driveBackupManager.uploadBackup(token, "catcards_backup.zip", zipBytes, existingFile?.first)
+                                    cloudBackupStatus = "Успешно загружено!"
+                                } catch (e: GoogleDriveBackupManager.ResolutionRequiredException) {
+                                    e.pendingIntent?.intentSender?.let { sender ->
+                                        authLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                                    }
+                                } catch (e: Exception) {
+                                    cloudBackupStatus = "Ошибка: ${e.message}"
+                                } finally {
+                                    isCloudWorking = false
+                                }
+                            }
+                        }
+                        
+                        val performCloudRestore = {
+                            coroutineScope.launch {
+                                isCloudWorking = true
+                                cloudBackupStatus = "Авторизация..."
+                                try {
+                                    val token = driveBackupManager.getAccessToken()
+                                    cloudBackupStatus = "Поиск бэкапа..."
+                                    val existingFile = driveBackupManager.findBackupFile(token, "catcards_backup.zip")
+                                    
+                                    if (existingFile != null) {
+                                        cloudBackupStatus = "Скачивание данных..."
+                                        val zipBytes = driveBackupManager.downloadBackup(token, existingFile.first)
+                                        
+                                        withContext(Dispatchers.IO) {
+                                            val inputStream = zipBytes.inputStream()
+                                            restoreBackup(context, inputStream)
+                                        }
+                                        cloudBackupStatus = "Данные восстановлены! Перезапустите приложение."
+                                        Toast.makeText(context, "Данные восстановлены! Пожалуйста, перезапустите приложение.", Toast.LENGTH_LONG).show()
+                                    } else {
+                                        cloudBackupStatus = "Бэкап не найден в Google Drive."
+                                    }
+                                } catch (e: GoogleDriveBackupManager.ResolutionRequiredException) {
+                                    e.pendingIntent?.intentSender?.let { sender ->
+                                        authLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                                    }
+                                } catch (e: Exception) {
+                                    cloudBackupStatus = "Ошибка: ${e.message}"
+                                } finally {
+                                    isCloudWorking = false
+                                }
+                            }
+                        }
+
+                        Text("Локальное резервное копирование", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
                         Text(
-                            "Сохраните ваши колоды и переписки в файл .zip (можно сохранить в Google Диск).",
+                            "Сохраните ваши колоды и переписки в файл .zip.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             modifier = Modifier.padding(bottom = 16.dp)
@@ -2309,6 +2508,71 @@ fun SettingsScreen(
                             OutlinedButton(onClick = { importLauncher.launch("application/zip") }, modifier = Modifier.weight(1f)) {
                                 Text("Импорт")
                             }
+                        }
+                        
+                        Spacer(modifier = Modifier.height(24.dp))
+                        
+                        Text("Облачный бэкап (Google Диск)", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
+                        Text(
+                            "Автоматически сохранять данные в скрытую папку приложения на Google Диске.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            modifier = Modifier.padding(bottom = 16.dp)
+                        )
+                        
+                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
+                            val options = listOf(0 to "Откл", 3 to "3 дня", 7 to "Неделя", 30 to "Месяц")
+                            options.forEachIndexed { index, (days, label) ->
+                                SegmentedButton(
+                                    selected = backupFrequency == days,
+                                    onClick = {
+                                        if (days > 0) {
+                                            coroutineScope.launch {
+                                                try {
+                                                    driveBackupManager.getAccessToken() // Trigger auth check
+                                                    backupFrequency = days
+                                                    prefs.edit().putInt("backup_frequency", days).apply()
+                                                    CloudBackupWorker.schedule(context, days)
+                                                } catch (e: GoogleDriveBackupManager.ResolutionRequiredException) {
+                                                    pendingFrequencyToSet = days
+                                                    e.pendingIntent?.intentSender?.let { sender ->
+                                                        authLauncher.launch(IntentSenderRequest.Builder(sender).build())
+                                                    }
+                                                } catch (e: Exception) {
+                                                    cloudBackupStatus = "Ошибка авторизации: ${e.message}"
+                                                }
+                                            }
+                                        } else {
+                                            backupFrequency = 0
+                                            prefs.edit().putInt("backup_frequency", 0).apply()
+                                            CloudBackupWorker.schedule(context, 0)
+                                        }
+                                    },
+                                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size)
+                                ) { Text(label, fontSize = 12.sp) }
+                            }
+                        }
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(onClick = { performCloudBackup() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
+                                Text("В облако")
+                            }
+                            OutlinedButton(onClick = { performCloudRestore() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
+                                Text("Из облака")
+                            }
+                        }
+                        
+                        if (isCloudWorking) {
+                            CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 16.dp))
+                        }
+                        
+                        cloudBackupStatus?.let {
+                            Text(
+                                text = it,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (it.contains("Ошибка")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 16.dp).align(Alignment.CenterHorizontally),
+                                textAlign = TextAlign.Center
+                            )
                         }
                     }
                 }
