@@ -160,7 +160,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -799,8 +798,9 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Box(modifier = Modifier.fillMaxSize().ambient().padding(innerPadding)) {
+                        var googlePendingAuth by remember { mutableStateOf<Pair<String, String>?>(null) }
                         var hasNickname by remember {
-                            mutableStateOf(FirebaseAuth.getInstance().currentUser != null ||
+                            mutableStateOf(FirebaseAuth.getInstance().currentUser != null &&
                                 !context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
                                     .getString(NICKNAME_KEY, null).isNullOrBlank())
                         }
@@ -812,11 +812,22 @@ class MainActivity : ComponentActivity() {
                         }
                         // Keep the system Back button from finishing the activity on screens
                         // outside the study session, including registration.
-                        BackHandler(enabled = !hasNickname || !backupSetupCompleted) {
+                        BackHandler(enabled = googlePendingAuth != null || !hasNickname || !backupSetupCompleted) {
                             // Intentionally stay on the current screen.
                         }
-                        if (!hasNickname) {
+                        if (googlePendingAuth != null) {
+                            GoogleNicknameSetupScreen(
+                                email = googlePendingAuth!!.second,
+                                onNicknameSet = {
+                                    googlePendingAuth = null
+                                    hasNickname = true
+                                }
+                            )
+                        } else if (!hasNickname) {
                             AuthScreen(
+                                onGoogleNeedsNickname = { uid, email ->
+                                    googlePendingAuth = Pair(uid, email)
+                                },
                                 onAuthenticated = { uid, email, username, isSignUpAction ->
                                     if (isSignUpAction) {
                                         val shortId = String.format(Locale.US, "%04d", (0..9999).random())
@@ -884,7 +895,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AuthScreen(
-    onAuthenticated: (String, String, String, Boolean) -> Unit
+    onAuthenticated: (String, String, String, Boolean) -> Unit,
+    onGoogleNeedsNickname: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
@@ -940,70 +952,18 @@ private fun AuthScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        
-        Brand()
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Добро пожаловать в CatCards!",
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+    AuthForm {
+        AuthTabs(signUp = isSignUp, enabled = !busy) {
+            isSignUp = it
+            error = null
+        }
+        AuthFields(
+            signUp = isSignUp, name = username, email = email, password = password,
+            visible = showPassword,
+            onName = { username = it }, onEmail = { email = it }, onPassword = { password = it },
+            toggle = { showPassword = !showPassword }
         )
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            SegmentedButton(
-                selected = !isSignUp,
-                onClick = { isSignUp = false; error = null },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                modifier = Modifier.weight(1f)
-            ) { Text("Вход") }
-            SegmentedButton(
-                selected = isSignUp,
-                onClick = { isSignUp = true; error = null },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                modifier = Modifier.weight(1f)
-            ) { Text("Регистрация") }
-        }
-
-        if (isSignUp) {
-            OutlinedTextField(
-                colors = glassFieldColors(),
-                shape = RoundedCornerShape(20.dp),
-                value = username,
-                onValueChange = { username = it },
-                label = { Text("Имя пользователя") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-            )
-        }
-        OutlinedTextField(
-            colors = glassFieldColors(),
-            shape = RoundedCornerShape(20.dp),
-            value = email, onValueChange = { email = it }, label = { Text("Электронная почта") }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp))
-        OutlinedTextField(
-            colors = glassFieldColors(),
-            shape = RoundedCornerShape(20.dp),
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Пароль") },
-            singleLine = true,
-            visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None
-            else PasswordVisualTransformation(),
-            trailingIcon = {
-                GlassIconButton(onClick = { showPassword = !showPassword }) {
-                    GlassIcon(
-                        imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (showPassword) "Скрыть пароль" else "Показать пароль"
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-        
         if (isSignUp) {
             Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
                 LinearProgressIndicator(
@@ -1036,7 +996,7 @@ private fun AuthScreen(
         }
         
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
-        GlassButton(enabled = !busy, onClick = {
+        AuthAction(enabled = !busy, onClick = {
             val normalizedEmail = email.trim()
             val normalizedUsername = username.trim()
             if (isSignUp && normalizedUsername.isBlank()) {
@@ -1087,16 +1047,15 @@ private fun AuthScreen(
                     }
                 }.addOnCompleteListener { busy = false }
             }
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
-        }
+        }, label = if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
 
         val coroutineScope = rememberCoroutineScope()
         val googleAuthManager = remember { GoogleAuthManager(context) }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        GlassOutlinedButton(
+        AuthAction(
+            google = true,
             enabled = !busy,
             onClick = {
                 busy = true
@@ -1107,8 +1066,34 @@ private fun AuthScreen(
                         if (googleUserData != null) {
                             val uid = googleAuthManager.firebaseAuthWithGoogle(googleUserData.idToken)
                             val email = googleUserData.email
-                            val displayName = googleUserData.displayName ?: email.substringBefore("@")
-                            onAuthenticated(uid, email, displayName, isSignUp)
+                            
+                            val db = FirebaseDatabase.getInstance()
+                            db.getReference("users").orderByChild("email").equalTo(email)
+                                .addListenerForSingleValueEvent(object : ValueEventListener {
+                                    override fun onDataChange(snapshot: DataSnapshot) {
+                                        val userNode = snapshot.children.firstOrNull()
+                                        val foundUsername = userNode?.key
+                                        val foundShortId = userNode?.child("short_id")?.getValue(String::class.java) ?: ""
+
+                                        if (userNode != null && !foundUsername.isNullOrBlank()) {
+                                            context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+                                                .edit()
+                                                .putString(NICKNAME_KEY, foundUsername)
+                                                .putString("email", email)
+                                                .putString("short_id", foundShortId)
+                                                .apply()
+                                            onAuthenticated(uid, email, foundUsername, false)
+                                        } else {
+                                            onGoogleNeedsNickname(uid, email)
+                                        }
+                                        busy = false
+                                    }
+
+                                    override fun onCancelled(dbError: DatabaseError) {
+                                        error = "Ошибка базы данных: ${dbError.message}"
+                                        busy = false
+                                    }
+                                })
                         } else {
                             busy = false
                         }
@@ -1120,14 +1105,12 @@ private fun AuthScreen(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Войти через Google")
-        }
+            label = "Войти через Google"
+        )
 
         if (!isSignUp) {
             TextButton(onClick = { resetMessage = null; showResetDialog = true }) {
-                Text("Забыли пароль?")
+                Text("Забыли пароль?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1176,6 +1159,126 @@ private fun AuthScreen(
                 TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text("Закрыть") }
             }
         )
+    }
+}
+
+@Composable
+fun GoogleNicknameSetupScreen(
+    email: String,
+    onNicknameSet: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var nickname by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Brand()
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Придумайте никнейм 🐱",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Text(
+            "Вы вошли через Google ($email). Укажите никнейм для вашего профиля в CatCards.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        OutlinedTextField(
+            colors = glassFieldColors(),
+            shape = RoundedCornerShape(20.dp),
+            value = nickname,
+            onValueChange = { newValue ->
+                if (newValue.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' }) {
+                    nickname = newValue
+                    errorMsg = null
+                }
+            },
+            label = { Text("Никнейм") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            "Используйте латинские буквы, цифры и знак подчеркивания",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+        )
+
+        errorMsg?.let {
+            Text(
+                it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 16.dp),
+                textAlign = TextAlign.Center
+            )
+        }
+
+        GlassButton(
+            enabled = !isSaving && nickname.isNotBlank(),
+            onClick = {
+                val cleanNickname = nickname.trim()
+                if (cleanNickname.isBlank()) {
+                    errorMsg = "Никнейм не может быть пустым"
+                    return@GlassButton
+                }
+                isSaving = true
+                errorMsg = null
+                val db = FirebaseDatabase.getInstance()
+
+                db.getReference("users/$cleanNickname")
+                    .addListenerForSingleValueEvent(object : ValueEventListener {
+                        override fun onDataChange(snapshot: DataSnapshot) {
+                            if (snapshot.exists()) {
+                                errorMsg = "Этот никнейм уже занят!"
+                                isSaving = false
+                            } else {
+                                val shortId = String.format(Locale.US, "%04d", (0..9999).random())
+                                context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putString(NICKNAME_KEY, cleanNickname)
+                                    .putString("email", email)
+                                    .putString("short_id", shortId)
+                                    .apply()
+
+                                val userRef = db.getReference("users/$cleanNickname")
+                                userRef.child("email").setValue(email)
+                                userRef.child("learned_today").setValue(0L)
+                                userRef.child("short_id").setValue(shortId).addOnCompleteListener { task ->
+                                    if (task.isSuccessful) {
+                                        onNicknameSet(cleanNickname)
+                                    } else {
+                                        errorMsg = "Не удалось сохранить никнейм"
+                                        isSaving = false
+                                    }
+                                }
+                            }
+                        }
+
+                        override fun onCancelled(error: DatabaseError) {
+                            errorMsg = "Ошибка базы данных: ${error.message}"
+                            isSaving = false
+                        }
+                    })
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isSaving) "Сохранение..." else "Сохранить и продолжить")
+        }
     }
 }
 
