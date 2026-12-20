@@ -187,6 +187,7 @@ import com.google.firebase.database.ValueEventListener
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageReference
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.auth.FirebaseAuth
@@ -2371,17 +2372,22 @@ fun SettingsScreen(
                                                         db.getReference("chat_inbox/$currentNickname").removeValue()
                                                         db.getReference("notificationRequests/$currentNickname").removeValue()
 
-                                                        if (user != null) {
-                                                            user.delete().addOnCompleteListener { task ->
-                                                                if (task.isSuccessful) {
-                                                                    performFullLocalCleanupAndRedirect(context)
+                                                        val storage = FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
+                                                        deleteFirebaseStorageFolder(storage.reference.child("decks/$currentNickname")) {
+                                                            deleteFirebaseStorageFolder(storage.reference.child("error_reports/$currentNickname")) {
+                                                                if (user != null) {
+                                                                    user.delete().addOnCompleteListener { task ->
+                                                                        if (task.isSuccessful) {
+                                                                            performFullLocalCleanupAndRedirect(context)
+                                                                        } else {
+                                                                            isDeletingAccount = false
+                                                                            Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
+                                                                        }
+                                                                    }
                                                                 } else {
-                                                                    isDeletingAccount = false
-                                                                    Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
+                                                                    performFullLocalCleanupAndRedirect(context)
                                                                 }
                                                             }
-                                                        } else {
-                                                            performFullLocalCleanupAndRedirect(context)
                                                         }
                                                     }
 
@@ -5273,5 +5279,30 @@ fun performFullLocalCleanupAndRedirect(context: Context) {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         context.startActivity(intent)
+    }
+}
+
+fun deleteFirebaseStorageFolder(storageRef: StorageReference, onComplete: () -> Unit) {
+    storageRef.listAll().addOnSuccessListener { listResult ->
+        val pending = listResult.items.size + listResult.prefixes.size
+        if (pending == 0) {
+            onComplete()
+            return@addOnSuccessListener
+        }
+        var finished = 0
+        val checkDone = {
+            finished++
+            if (finished >= pending) {
+                onComplete()
+            }
+        }
+        listResult.items.forEach { item ->
+            item.delete().addOnCompleteListener { checkDone() }
+        }
+        listResult.prefixes.forEach { prefix ->
+            deleteFirebaseStorageFolder(prefix) { checkDone() }
+        }
+    }.addOnFailureListener {
+        onComplete()
     }
 }
