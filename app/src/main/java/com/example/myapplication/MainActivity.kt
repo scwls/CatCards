@@ -134,6 +134,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.activity.result.IntentSenderRequest
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -160,7 +161,6 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -187,9 +187,13 @@ import com.google.firebase.database.ValueEventListener
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
 import com.google.firebase.storage.FirebaseStorage
+import com.google.firebase.storage.StorageReference
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.AuthResult
 import java.nio.charset.StandardCharsets
 import android.util.Log
@@ -200,6 +204,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.core.app.Person
@@ -799,8 +805,9 @@ class MainActivity : ComponentActivity() {
                 }
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Box(modifier = Modifier.fillMaxSize().ambient().padding(innerPadding)) {
+                        var googlePendingAuth by remember { mutableStateOf<Pair<String, String>?>(null) }
                         var hasNickname by remember {
-                            mutableStateOf(FirebaseAuth.getInstance().currentUser != null ||
+                            mutableStateOf(FirebaseAuth.getInstance().currentUser != null &&
                                 !context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
                                     .getString(NICKNAME_KEY, null).isNullOrBlank())
                         }
@@ -812,11 +819,22 @@ class MainActivity : ComponentActivity() {
                         }
                         // Keep the system Back button from finishing the activity on screens
                         // outside the study session, including registration.
-                        BackHandler(enabled = !hasNickname || !backupSetupCompleted) {
+                        BackHandler(enabled = googlePendingAuth != null || !hasNickname || !backupSetupCompleted) {
                             // Intentionally stay on the current screen.
                         }
-                        if (!hasNickname) {
+                        if (googlePendingAuth != null) {
+                            GoogleNicknameSetupScreen(
+                                email = googlePendingAuth!!.second,
+                                onNicknameSet = {
+                                    googlePendingAuth = null
+                                    hasNickname = true
+                                }
+                            )
+                        } else if (!hasNickname) {
                             AuthScreen(
+                                onGoogleNeedsNickname = { uid, email ->
+                                    googlePendingAuth = Pair(uid, email)
+                                },
                                 onAuthenticated = { uid, email, username, isSignUpAction ->
                                     if (isSignUpAction) {
                                         val shortId = String.format(Locale.US, "%04d", (0..9999).random())
@@ -884,7 +902,8 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AuthScreen(
-    onAuthenticated: (String, String, String, Boolean) -> Unit
+    onAuthenticated: (String, String, String, Boolean) -> Unit,
+    onGoogleNeedsNickname: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
@@ -940,70 +959,18 @@ private fun AuthScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        
-        Brand()
-        Spacer(Modifier.height(12.dp))
-        Text(
-            "Добро пожаловать в CatCards!",
-            style = MaterialTheme.typography.headlineMedium,
-            textAlign = TextAlign.Center,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(bottom = 16.dp)
+    AuthForm {
+        AuthTabs(signUp = isSignUp, enabled = !busy) {
+            isSignUp = it
+            error = null
+        }
+        AuthFields(
+            signUp = isSignUp, name = username, email = email, password = password,
+            visible = showPassword,
+            onName = { username = it }, onEmail = { email = it }, onPassword = { password = it },
+            toggle = { showPassword = !showPassword }
         )
 
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
-            SegmentedButton(
-                selected = !isSignUp,
-                onClick = { isSignUp = false; error = null },
-                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                modifier = Modifier.weight(1f)
-            ) { Text("Вход") }
-            SegmentedButton(
-                selected = isSignUp,
-                onClick = { isSignUp = true; error = null },
-                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                modifier = Modifier.weight(1f)
-            ) { Text("Регистрация") }
-        }
-
-        if (isSignUp) {
-            OutlinedTextField(
-                colors = glassFieldColors(),
-                shape = RoundedCornerShape(20.dp),
-                value = username,
-                onValueChange = { username = it },
-                label = { Text("Имя пользователя") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-            )
-        }
-        OutlinedTextField(
-            colors = glassFieldColors(),
-            shape = RoundedCornerShape(20.dp),
-            value = email, onValueChange = { email = it }, label = { Text("Электронная почта") }, singleLine = true,
-            modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp))
-        OutlinedTextField(
-            colors = glassFieldColors(),
-            shape = RoundedCornerShape(20.dp),
-            value = password,
-            onValueChange = { password = it },
-            label = { Text("Пароль") },
-            singleLine = true,
-            visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None
-            else PasswordVisualTransformation(),
-            trailingIcon = {
-                GlassIconButton(onClick = { showPassword = !showPassword }) {
-                    GlassIcon(
-                        imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                        contentDescription = if (showPassword) "Скрыть пароль" else "Показать пароль"
-                    )
-                }
-            },
-            modifier = Modifier.fillMaxWidth()
-        )
-        
         if (isSignUp) {
             Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
                 LinearProgressIndicator(
@@ -1036,7 +1003,7 @@ private fun AuthScreen(
         }
         
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
-        GlassButton(enabled = !busy, onClick = {
+        AuthAction(enabled = !busy, onClick = {
             val normalizedEmail = email.trim()
             val normalizedUsername = username.trim()
             if (isSignUp && normalizedUsername.isBlank()) {
@@ -1087,16 +1054,15 @@ private fun AuthScreen(
                     }
                 }.addOnCompleteListener { busy = false }
             }
-        }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
-        }
+        }, label = if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
 
         val coroutineScope = rememberCoroutineScope()
         val googleAuthManager = remember { GoogleAuthManager(context) }
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        GlassOutlinedButton(
+        AuthAction(
+            google = true,
             enabled = !busy,
             onClick = {
                 busy = true
@@ -1107,8 +1073,34 @@ private fun AuthScreen(
                         if (googleUserData != null) {
                             val uid = googleAuthManager.firebaseAuthWithGoogle(googleUserData.idToken)
                             val email = googleUserData.email
-                            val displayName = googleUserData.displayName ?: email.substringBefore("@")
-                            onAuthenticated(uid, email, displayName, isSignUp)
+                            
+                            val db = FirebaseDatabase.getInstance()
+                            db.getReference("users").orderByChild("email").equalTo(email)
+                                .addListenerForSingleValueEvent(object : ValueEventListener {
+                                    override fun onDataChange(snapshot: DataSnapshot) {
+                                        val userNode = snapshot.children.firstOrNull()
+                                        val foundUsername = userNode?.key
+                                        val foundShortId = userNode?.child("short_id")?.getValue(String::class.java) ?: ""
+
+                                        if (userNode != null && !foundUsername.isNullOrBlank()) {
+                                            context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+                                                .edit()
+                                                .putString(NICKNAME_KEY, foundUsername)
+                                                .putString("email", email)
+                                                .putString("short_id", foundShortId)
+                                                .apply()
+                                            onAuthenticated(uid, email, foundUsername, false)
+                                        } else {
+                                            onGoogleNeedsNickname(uid, email)
+                                        }
+                                        busy = false
+                                    }
+
+                                    override fun onCancelled(dbError: DatabaseError) {
+                                        error = "Ошибка базы данных: ${dbError.message}"
+                                        busy = false
+                                    }
+                                })
                         } else {
                             busy = false
                         }
@@ -1120,14 +1112,12 @@ private fun AuthScreen(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Войти через Google")
-        }
+            label = "Войти через Google"
+        )
 
         if (!isSignUp) {
             TextButton(onClick = { resetMessage = null; showResetDialog = true }) {
-                Text("Забыли пароль?")
+                Text("Забыли пароль?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1176,6 +1166,126 @@ private fun AuthScreen(
                 TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text("Закрыть") }
             }
         )
+    }
+}
+
+@Composable
+fun GoogleNicknameSetupScreen(
+    email: String,
+    onNicknameSet: (String) -> Unit
+) {
+    val context = LocalContext.current
+    var nickname by remember { mutableStateOf("") }
+    var errorMsg by remember { mutableStateOf<String?>(null) }
+    var isSaving by remember { mutableStateOf(false) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Brand()
+        Spacer(Modifier.height(16.dp))
+        Text(
+            "Придумайте никнейм 🐱",
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 8.dp)
+        )
+        Text(
+            "Вы вошли через Google ($email). Укажите никнейм для вашего профиля в CatCards.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(bottom = 24.dp)
+        )
+
+        OutlinedTextField(
+            colors = glassFieldColors(),
+            shape = RoundedCornerShape(20.dp),
+            value = nickname,
+            onValueChange = { newValue ->
+                if (newValue.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' }) {
+                    nickname = newValue
+                    errorMsg = null
+                }
+            },
+            label = { Text("Никнейм") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
+        )
+        Text(
+            "Используйте латинские буквы, цифры и знак подчеркивания",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
+        )
+
+        errorMsg?.let {
+            Text(
+                it,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(bottom = 16.dp),
+                textAlign = TextAlign.Center
+            )
+        }
+
+        GlassButton(
+            enabled = !isSaving && nickname.isNotBlank(),
+            onClick = {
+                val cleanNickname = nickname.trim()
+                if (cleanNickname.isBlank()) {
+                    errorMsg = "Никнейм не может быть пустым"
+                    return@GlassButton
+                }
+                isSaving = true
+                errorMsg = null
+                val db = FirebaseDatabase.getInstance()
+
+                db.getReference("users/$cleanNickname")
+                    .addListenerForSingleValueEvent(object : ValueEventListener {
+                        override fun onDataChange(snapshot: DataSnapshot) {
+                            if (snapshot.exists()) {
+                                errorMsg = "Этот никнейм уже занят!"
+                                isSaving = false
+                            } else {
+                                val shortId = String.format(Locale.US, "%04d", (0..9999).random())
+                                context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+                                    .edit()
+                                    .putString(NICKNAME_KEY, cleanNickname)
+                                    .putString("email", email)
+                                    .putString("short_id", shortId)
+                                    .apply()
+
+                                val userRef = db.getReference("users/$cleanNickname")
+                                userRef.child("email").setValue(email)
+                                userRef.child("learned_today").setValue(0L)
+                                userRef.child("short_id").setValue(shortId).addOnCompleteListener { task ->
+                                    if (task.isSuccessful) {
+                                        onNicknameSet(cleanNickname)
+                                    } else {
+                                        errorMsg = "Не удалось сохранить никнейм"
+                                        isSaving = false
+                                    }
+                                }
+                            }
+                        }
+
+                        override fun onCancelled(error: DatabaseError) {
+                            errorMsg = "Ошибка базы данных: ${error.message}"
+                            isSaving = false
+                        }
+                    })
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(if (isSaving) "Сохранение..." else "Сохранить и продолжить")
+        }
     }
 }
 
@@ -2226,42 +2336,136 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         
-                        var showDeleteDialog by remember { mutableStateOf(false) }
-                        TextButton(onClick = { showDeleteDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Удалить аккаунт", color = MaterialTheme.colorScheme.error)
+                        var isDeletingAccount by remember { mutableStateOf(false) }
+                        var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+                        var showPasswordConfirmDialog by remember { mutableStateOf(false) }
+                        var deletePasswordInput by remember { mutableStateOf("") }
+                        var deletePasswordError by remember { mutableStateOf<String?>(null) }
+                        var showPasswordVisibility by remember { mutableStateOf(false) }
+
+                        TextButton(
+                            enabled = !isDeletingAccount,
+                            onClick = { showDeleteConfirmDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error)
                         }
-                        if (showDeleteDialog) {
+
+                        if (showDeleteConfirmDialog) {
                             AlertDialog(
                                 modifier = Modifier.dialogGlass(),
                                 containerColor = Color.Transparent,
-                                textContentColor = MaterialTheme.colorScheme.onSurface,                                onDismissRequest = { showDeleteDialog = false },
+                                textContentColor = MaterialTheme.colorScheme.onSurface,
+                                onDismissRequest = { if (!isDeletingAccount) showDeleteConfirmDialog = false },
                                 title = { Text("Удалить аккаунт?") },
-                                text = { Text("Вы уверены? Это навсегда удалит ваши настройки и колоды из облака. Это действие невозможно отменить.") },
+                                text = { Text("Это действие навсегда удалит ваш аккаунт, друзей и все данные. Для подтверждения потребуется повторная авторизация.") },
                                 confirmButton = {
-                                    TextButton(onClick = {
-                                        showDeleteDialog = false
-                                        val user = FirebaseAuth.getInstance().currentUser
-                                        if (user != null && currentNickname.isNotBlank()) {
-                                            FirebaseDatabase.getInstance().getReference("users/$currentNickname").removeValue()
-                                            user.delete().addOnCompleteListener { task ->
-                                                if (task.isSuccessful) {
-                                                    prefs.edit().clear().apply()
-                                                    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-                                                    context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
-                                                    Toast.makeText(context, "Аккаунт удален", Toast.LENGTH_SHORT).show()
-                                                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                                                    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                                                    context.startActivity(intent)
-                                                    Runtime.getRuntime().exit(0)
-                                                } else {
-                                                    Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
+                                    TextButton(
+                                        enabled = !isDeletingAccount,
+                                        onClick = {
+                                            showDeleteConfirmDialog = false
+                                            val user = FirebaseAuth.getInstance().currentUser
+                                            val isGoogleUser = user?.providerData?.any { it.providerId == "google.com" } == true
+
+                                            if (isGoogleUser) {
+                                                isDeletingAccount = true
+                                                coroutineScope.launch {
+                                                    try {
+                                                        val googleUserData = googleAuthManager.signIn(context)
+                                                        if (googleUserData != null && user != null) {
+                                                            val credential = GoogleAuthProvider.getCredential(googleUserData.idToken, null)
+                                                            user.reauthenticate(credential).addOnCompleteListener { reauthTask ->
+                                                                if (reauthTask.isSuccessful) {
+                                                                    executeFullUserDeletion(context, currentNickname, user)
+                                                                } else {
+                                                                    isDeletingAccount = false
+                                                                    Toast.makeText(context, "Ошибка авторизации Google: ${reauthTask.exception?.message}", Toast.LENGTH_LONG).show()
+                                                                }
+                                                            }
+                                                        } else {
+                                                            isDeletingAccount = false
+                                                        }
+                                                    } catch (e: Exception) {
+                                                        isDeletingAccount = false
+                                                        if (e !is GetCredentialCancellationException) {
+                                                            Toast.makeText(context, "Ошибка авторизации Google: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                        }
+                                                    }
                                                 }
+                                            } else {
+                                                deletePasswordInput = ""
+                                                deletePasswordError = null
+                                                showPasswordConfirmDialog = true
                                             }
                                         }
-                                    }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                                    ) { Text("Продолжить", color = MaterialTheme.colorScheme.error) }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") }
+                                    TextButton(enabled = !isDeletingAccount, onClick = { showDeleteConfirmDialog = false }) { Text("Отмена") }
+                                }
+                            )
+                        }
+
+                        if (showPasswordConfirmDialog) {
+                            AlertDialog(
+                                modifier = Modifier.dialogGlass(),
+                                containerColor = Color.Transparent,
+                                textContentColor = MaterialTheme.colorScheme.onSurface,
+                                onDismissRequest = { if (!isDeletingAccount) showPasswordConfirmDialog = false },
+                                title = { Text("Подтверждение пароля") },
+                                text = {
+                                    Column {
+                                        Text("Введите ваш текущий пароль для подтверждения удаления аккаунта.")
+                                        OutlinedTextField(
+                                            colors = glassFieldColors(),
+                                            shape = RoundedCornerShape(20.dp),
+                                            value = deletePasswordInput,
+                                            onValueChange = { deletePasswordInput = it; deletePasswordError = null },
+                                            label = { Text("Текущий пароль") },
+                                            singleLine = true,
+                                            visualTransformation = if (showPasswordVisibility) VisualTransformation.None else PasswordVisualTransformation(),
+                                            trailingIcon = {
+                                                GlassIconButton(onClick = { showPasswordVisibility = !showPasswordVisibility }) {
+                                                    GlassIcon(
+                                                        imageVector = if (showPasswordVisibility) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                                        contentDescription = if (showPasswordVisibility) "Скрыть пароль" else "Показать пароль"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                        )
+                                        deletePasswordError?.let {
+                                            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(
+                                        enabled = !isDeletingAccount && deletePasswordInput.isNotBlank(),
+                                        onClick = {
+                                            val user = FirebaseAuth.getInstance().currentUser
+                                            val email = user?.email ?: prefs.getString("email", "") ?: ""
+                                            if (user != null && email.isNotBlank()) {
+                                                isDeletingAccount = true
+                                                val credential = EmailAuthProvider.getCredential(email, deletePasswordInput)
+                                                user.reauthenticate(credential).addOnCompleteListener { task ->
+                                                    if (task.isSuccessful) {
+                                                        showPasswordConfirmDialog = false
+                                                        executeFullUserDeletion(context, currentNickname, user)
+                                                    } else {
+                                                        isDeletingAccount = false
+                                                        deletePasswordError = "Неверный пароль"
+                                                    }
+                                                }
+                                            } else {
+                                                showPasswordConfirmDialog = false
+                                                executeFullUserDeletion(context, currentNickname, user)
+                                            }
+                                        }
+                                    ) { Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(enabled = !isDeletingAccount, onClick = { showPasswordConfirmDialog = false }) { Text("Отмена") }
                                 }
                             )
                         }
@@ -5092,5 +5296,116 @@ fun loadBlocksFromStorage(context: Context): List<FlashcardBlock>? {
     } catch (e: Exception) {
         e.printStackTrace()
         null
+    }
+}
+
+fun executeFullUserDeletion(context: Context, currentNickname: String, user: FirebaseUser?) {
+    val db = FirebaseDatabase.getInstance()
+    if (currentNickname.isNotBlank()) {
+        db.getReference("friends/$currentNickname").addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val friendNicks = snapshot.children.mapNotNull { it.key }
+                for (fNick in friendNicks) {
+                    db.getReference("friends/$fNick/$currentNickname").removeValue()
+                    db.getReference("friend_requests/$fNick/$currentNickname").removeValue()
+                }
+
+                db.getReference("users/$currentNickname").removeValue()
+                db.getReference("friends/$currentNickname").removeValue()
+                db.getReference("friend_requests/$currentNickname").removeValue()
+                db.getReference("chat_inbox/$currentNickname").removeValue()
+                db.getReference("notificationRequests/$currentNickname").removeValue()
+
+                val storage = FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
+                deleteFirebaseStorageFolder(storage.reference.child("decks/$currentNickname")) {
+                    deleteFirebaseStorageFolder(storage.reference.child("error_reports/$currentNickname")) {
+                        if (user != null) {
+                            user.delete().addOnCompleteListener {
+                                performFullLocalCleanupAndRedirect(context)
+                            }
+                        } else {
+                            performFullLocalCleanupAndRedirect(context)
+                        }
+                    }
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                user?.delete()
+                performFullLocalCleanupAndRedirect(context)
+            }
+        })
+    } else {
+        user?.delete()
+        performFullLocalCleanupAndRedirect(context)
+    }
+}
+
+fun performFullLocalCleanupAndRedirect(context: Context) {
+    val driveBackupManager = GoogleDriveBackupManager(context)
+    val googleAuthManager = GoogleAuthManager(context)
+
+    CoroutineScope(Dispatchers.Main).launch {
+        // 1. Пытаемся удалить бэкап из Google Диска (appDataFolder)
+        try {
+            driveBackupManager.deleteCloudBackupIfExists()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        // 2. Очищаем все локальные SharedPreferences
+        context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("xp_today_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE).edit().clear().apply()
+
+        // 3. Удаляем все локальные файлы из внутренней памяти (файлы колод, истории чатов)
+        context.filesDir.listFiles()?.forEach { file ->
+            try {
+                file.delete()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
+        // 4. Сбрасываем сессию Credential Manager и Firebase, перенаправляем на AuthScreen
+        try {
+            googleAuthManager.signOut(context)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        Toast.makeText(context, "Аккаунт успешно удален", Toast.LENGTH_SHORT).show()
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        context.startActivity(intent)
+    }
+}
+
+fun deleteFirebaseStorageFolder(storageRef: StorageReference, onComplete: () -> Unit) {
+    storageRef.listAll().addOnSuccessListener { listResult ->
+        val pending = listResult.items.size + listResult.prefixes.size
+        if (pending == 0) {
+            onComplete()
+            return@addOnSuccessListener
+        }
+        var finished = 0
+        val checkDone = {
+            finished++
+            if (finished >= pending) {
+                onComplete()
+            }
+        }
+        listResult.items.forEach { item ->
+            item.delete().addOnCompleteListener { checkDone() }
+        }
+        listResult.prefixes.forEach { prefix ->
+            deleteFirebaseStorageFolder(prefix) { checkDone() }
+        }
+    }.addOnFailureListener {
+        onComplete()
     }
 }

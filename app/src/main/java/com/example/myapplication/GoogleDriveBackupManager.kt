@@ -159,4 +159,28 @@ class GoogleDriveBackupManager(private val context: Context) {
             }
         }
     }
+
+    suspend fun deleteBackupFile(accessToken: String, fileId: String) {
+        withContext(Dispatchers.IO) {
+            val deleteUrl = "https://www.googleapis.com/drive/v3/files/$fileId"
+            val deleteRequest = Request.Builder()
+                .url(deleteUrl)
+                .header("Authorization", "Bearer $accessToken")
+                .delete()
+                .build()
+            client.newCall(deleteRequest).execute().close()
+        }
+    }
+
+    suspend fun deleteCloudBackupIfExists(fileName: String = "catcards_backup.zip") {
+        try {
+            val accessToken = getAccessToken()
+            val backup = findBackupFile(accessToken, fileName)
+            if (backup != null) {
+                deleteBackupFile(accessToken, backup.first)
+            }
+        } catch (e: Exception) {
+            Log.e("GoogleDriveBackupManager", "Error deleting cloud backup: ${e.message}")
+        }
+    }
 }
