@@ -1,0 +1,662 @@
+<!DOCTYPE html><html lang="ru"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>CatCards - Obsidian Flow</title>
+<!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          background: "#030305",
+          surface: "#0c0d12",
+          "surface-container": "#161822",
+          "surface-container-high": "#222533",
+          primary: "#ff82ac",
+          "primary-glow": "rgba(255, 130, 172, 0.38)",
+          "on-surface": "#f1eff7",
+          "on-surface-variant": "#9a99a8",
+          outline: "#555566"
+        },
+        fontFamily: {
+          sans: ["\"Plus Jakarta Sans\"", "sans-serif"],
+          mono: ["\"JetBrains Mono\"", "monospace"]
+        }
+      }
+    }
+  }
+</script>
+<style data-stitch-css-vh="9cfdbd44e5df35e7===
+  body {
+    background-color: #000000;
+    color: #f1eff7;
+    font-family: &#39;Plus Jakarta Sans&#39;, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    min-height: max(884px, 100dvh);
+  }
+
+  /* Slashed Zero Typography */
+  .stat-zero {
+    font-family: &#39;JetBrains Mono&#39;, monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: &#34;zero&#34; 1;
+  }
+
+  /* Tactile Multi-card Underlying Shadows like Image 3 */
+  .card-under-shelf {
+    box-shadow: 
+      0 12px 0 -4px rgba(26, 28, 38, 0.95),
+      0 13px 1px -4px rgba(255, 255, 255, 0.08),
+      0 23px 0 -8px rgba(18, 20, 28, 0.9),
+      0 24px 1px -8px rgba(255, 255, 255, 0.05),
+      0 34px 0 -12px rgba(12, 13, 20, 0.8),
+      0 42px 70px -10px rgba(0, 0, 0, 0.92);
+  }
+
+  .glass-card-shell {
+    background: linear-gradient(180deg, rgba(32, 34, 46, 0.82) 0%, rgba(18, 19, 27, 0.94) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  .pill-action-btn {
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.16);
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .press-bounce {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+  }
+  .press-bounce:active {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+">
+  body {
+    background-color: #000000;
+    color: #f1eff7;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    min-height: max(884px, 884px);
+  }
+
+  /* Slashed Zero Typography */
+  .stat-zero {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: "zero" 1;
+  }
+
+  /* Tactile Multi-card Underlying Shadows like Image 3 */
+  .card-under-shelf {
+    box-shadow: 
+      0 12px 0 -4px rgba(26, 28, 38, 0.95),
+      0 13px 1px -4px rgba(255, 255, 255, 0.08),
+      0 23px 0 -8px rgba(18, 20, 28, 0.9),
+      0 24px 1px -8px rgba(255, 255, 255, 0.05),
+      0 34px 0 -12px rgba(12, 13, 20, 0.8),
+      0 42px 70px -10px rgba(0, 0, 0, 0.92);
+  }
+
+  .glass-card-shell {
+    background: linear-gradient(180deg, rgba(32, 34, 46, 0.82) 0%, rgba(18, 19, 27, 0.94) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  .pill-action-btn {
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.16);
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .press-bounce {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+  }
+  .press-bounce:active {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+<meta content="web_standard" name="shell-type">
+</head>
+<body class="min-h-[884px] w-full flex justify-center bg-black overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- Mobile Frame Container (Portrait iOS 393x852 standard) -->
+<div class="relative w-full max-w-[412px] min-h-[884px] bg-black flex flex-col justify-between overflow-x-hidden shadow-2xl border-x border-white/[0.04]" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- AMBIENT PINK GLOW: Pure black top, radiant soft magenta/pink glow rising from the BOTTOM 35-42% -->
+<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+<!-- Pink bottom radiating spotlight -->
+<div class="absolute -bottom-16 inset-x-0 h-[48%] pointer-events-none" style="background: radial-gradient(100% 80% at 50% 95%, rgba(255, 105, 160, 0.42) 0%, rgba(230, 60, 130, 0.28) 28%, rgba(160, 30, 95, 0.16) 54%, rgba(0, 0, 0, 0) 85%);"></div>
+<div class="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[340px] h-[220px] rounded-full blur-[80px] bg-[#ff6398]/25 pointer-events-none"></div>
+</div>
+<!-- BEGIN: Top Status Bar (Matching reference 9:41 style) -->
+<header class="relative z-20 pt-3 px-8 pb-1 flex justify-between items-center text-xs tracking-tight text-white/80" data-purpose="mobile-status-bar">
+<span class="font-semibold text-[13px] tracking-tight text-white/95">9:41</span>
+<div class="flex items-center space-x-1.5 text-white/85">
+<!-- Cellular signal -->
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M2 22h20V2z"></path>
+</svg>
+<!-- WiFi -->
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M12 3c-4.97 0-9.43 2.05-12.63 5.37l1.41 1.41C3.62 7.05 7.55 5.2 12 5.2c4.45 0 8.38 1.85 11.22 4.58l1.41-1.41C21.43 5.05 16.97 3 12 3zm0 4.8c-3.65 0-6.92 1.51-9.27 3.95l1.41 1.41C5.9 11.36 8.78 10 12 10c3.22 0 6.1 1.36 7.86 3.16l1.41-1.41C18.92 9.31 15.65 7.8 12 7.8zm0 4.8c-2.32 0-4.41.97-5.91 2.53l5.91 6.87 5.91-6.87C16.41 13.57 14.32 12.6 12 12.6z"></path>
+</svg>
+<!-- Battery -->
+<div class="w-5 h-2.5 rounded-[4px] border border-white/80 p-0.5 flex items-center">
+<div class="h-full w-3 bg-white/95 rounded-[1.5px]"></div>
+</div>
+</div>
+</header>
+<!-- END: Top Status Bar -->
+<!-- Main Scroll/Content Canvas -->
+<main class="relative z-10 w-full flex-1 px-6 pt-2 pb-24 flex flex-col justify-between overflow-y-auto overflow-x-hidden no-scrollbar" data-purpose="app-main-content"><div class="flex flex-col w-full flex-1">
+<!-- Top Bar: Back Pill & Screen Identifier -->
+<div class="flex items-center justify-between gap-3 px-1 pt-1 pb-1">
+  <button class="press-bounce flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-surface text-xs font-semibold tracking-tight transition-all duration-200 cursor-pointer" onclick="history.back()" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);">
+    <span class="material-symbols-outlined text-[16px] text-primary">arrow_back</span>
+    <span class="text-[12px] font-medium tracking-tight text-white/90">Назад</span>
+  </button>
+  <div class="flex items-center space-x-1.5 px-3.5 py-2 rounded-full text-white/90 text-xs font-medium tracking-wide transition-all duration-200" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);">
+    <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse drop-shadow-[0_0_6px_rgba(255,130,172,0.8)]"></span>
+    <span class="text-[11px] font-semibold tracking-wider text-white/90 uppercase">ВВОД</span>
+  </div>
+</div>
+<!-- 3-Column Performance Stats Block (Sliding Metrics) -->
+<section class="grid grid-cols-3 pt-3 pb-2 text-center" data-purpose="top-metrics-cluster">
+<!-- Metric 1: 35 / Memories (Неправильно) -->
+<div class="flex flex-col items-center">
+<span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statWrong">35</span>
+<span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Неправильно</span>
+</div>
+<!-- Metric 2: 230 / Connections (Всего) -->
+<div class="flex flex-col items-center">
+<span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statTotal">23<span class="stat-zero">0</span></span>
+<span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Всего</span>
+</div>
+<!-- Metric 3: 05 / Dimensions (Правильно) -->
+<div class="flex flex-col items-center">
+<span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statRight"><span class="stat-zero">0</span>5</span>
+<span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Правильно</span>
+</div>
+</section>
+<!-- Deck Progress Segment Bar -->
+
+<!-- Stack Layer Under-Shelves (Physical Deck Illusion) -->
+<div class="relative w-full py-2 flex flex-col items-center my-auto">
+<!-- Tertiary Depth Card Underneath -->
+<div class="absolute -bottom-3 w-[86%] h-24 rounded-lg bg-surface-container-lowest/90 opacity-60 pointer-events-none transform scale-90"></div>
+<!-- Secondary Depth Card Underneath -->
+<div class="absolute -bottom-1.5 w-[93%] h-24 rounded-lg bg-surface-container-low/85 opacity-80 pointer-events-none transform scale-95"></div>
+<!-- Active Study Card: Liquid Glass obsidian canvas -->
+<div class="relative z-10 w-full rounded-lg bg-surface-container/90 backdrop-blur-2xl p-5 shadow-2xl flex flex-col justify-between transition-transform duration-200 overflow-hidden" id="typingCardContainer" style="background: linear-gradient(175deg, rgba(30, 32, 45, 0.88) 0%, rgba(14, 15, 23, 0.96) 100%); backdrop-filter: blur(48px); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: rgba(255, 255, 255, 0.28) 0px 1px 1.5px 0px inset, rgba(0, 0, 0, 0.6) 0px -1px 2px 0px inset, rgba(0, 0, 0, 0.85) 0px 24px 48px -12px, rgba(255, 130, 172, 0.12) 0px 0px 32px;"><div class="absolute inset-0 -z-10 pointer-events-none overflow-hidden rounded-lg"><img src="images/image_1.png" alt="Cats background" class="w-full h-full object-cover object-center opacity-70"></div><div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/35 -z-10 pointer-events-none"></div>
+<!-- Card Header: Category Chip + Quick Audio Prompt -->
+
+<!-- Center Prompt: Foreign Term to translate -->
+<div class="my-6 flex flex-col items-center text-center px-1">
+
+<h2 class="text-[23px] font-bold tracking-tight text-on-surface leading-tight select-text" id="targetWord">
+          narzędzie do sprawdzania pisowni
+        </h2>
+<div class="mt-2 flex items-center gap-2">
+
+<button class="press-bounce text-[10px] text-primary hover:underline flex items-center gap-0.5" onclick="toggleHint()" type="button">
+
+
+</button>
+</div>
+<!-- Hidden Hint Pill that expands upon click -->
+<div class="hidden mt-3 px-3 py-1.5 rounded-full bg-surface-container-high/90 text-on-surface-variant text-[11px] animate-fade-in shadow-inner" id="hintBubble">
+          💡 Подсказка: функция в текстовых редакторах (орфография)
+        </div>
+</div>
+<!-- Liquid Glass Input Block -->
+<div class="w-full flex flex-col gap-2">
+<div class="relative w-full flex items-center">
+<input autocapitalize="none" autocomplete="off" autocorrect="off" class="w-full h-12 pl-4 pr-11 rounded-full bg-surface-container-lowest/80 text-on-surface placeholder:text-on-surface-variant/50 text-sm font-medium focus:outline-none focus:bg-surface-container-lowest focus:shadow-[0_0_20px_rgba(255,130,172,0.35)] transition-all shadow-inner" id="translationInput" onkeydown="if(event.key === &#39;Enter&#39;) checkUserInput();" placeholder="Введите перевод..." spellcheck="false" type="text" style="background: rgba(10, 11, 16, 0.85); border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: rgba(0, 0, 0, 0.7) 0px 2px 4px inset, rgba(255, 255, 255, 0.08) 0px -1px 1px inset;">
+<!-- Clear or Voice Prompt Micro-action inside input -->
+<button class="absolute right-2.5 w-7 h-7 rounded-full bg-surface-container-high/50 text-on-surface-variant flex items-center justify-center hover:text-on-surface transition-colors" id="inputActionBtn" onclick="clearOrVoiceAction()" type="button">
+<span class="material-symbols-outlined text-[16px]" id="inputActionIcon">mic</span>
+</button>
+</div>
+<!-- Inline Feedback Feedback Strip (Hidden by default, shown on Check) -->
+<div class="hidden items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium transition-all" id="feedbackStrip">
+<div class="flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]" id="feedbackIcon"></span>
+<span id="feedbackText"></span>
+</div>
+<span class="font-mono text-[11px] opacity-80" id="canonicalAnswer"></span>
+</div>
+</div>
+<!-- Card Action Row: Skip ("Не знаю") vs Primary Check ("Проверить") -->
+<div class="grid grid-cols-5 gap-2.5 mt-5">
+<!-- Secondary: Не знаю (2 columns) -->
+<button class="col-span-2 h-11 rounded-full bg-surface-container-high/70 hover:bg-surface-container-highest text-on-surface text-xs font-semibold flex items-center justify-center gap-1 shadow-md press-bounce active:scale-95" onclick="handleSkip()" type="button">
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant">help_outline</span>
+<span>Не знаю</span>
+</button>
+<!-- Primary: Проверить (3 columns) -->
+<button class="col-span-3 h-11 rounded-full bg-primary hover:bg-primary-fixed-dim text-on-primary text-xs font-bold flex items-center justify-center gap-1.5 shadow-[0_4px_16px_rgba(181,196,255,0.3)] press-bounce active:scale-95 transition-all" id="checkSubmitBtn" onclick="checkUserInput()" type="button">
+<span>Проверить</span>
+<span class="material-symbols-outlined text-[17px]">arrow_forward</span>
+</button>
+</div>
+</div>
+</div><p class="text-center text-xs tracking-wide mt-6 mb-2 select-none text-white/45">Введите перевод слова и нажмите «Проверить»</p>
+<!-- Quick Keyboard Shortcuts / Gesture micro-cue -->
+
+</div>
+<script>
+  (function initTypingMode() {
+    const wordsDataset = [
+      {
+        foreign: "narzędzie do sprawdzania pisowni",
+        transcription: "[naʐɛɲd͡ʑɛ dɔ spravd͡zaɲa pisɔvɲi]",
+        answers: ["проверка правописания", "спеллчекер", "орфографический корректор", "проверка орфографии"],
+        hint: "Текстовая утилита для выявления опечаток и орфографических ошибок"
+      },
+      {
+        foreign: "baza danych relacyjna",
+        transcription: "[baza danɨx rɛlat͡sɨjna]",
+        answers: ["реляционная база данных", "реляционная бд"],
+        hint: "Табличная структура данных (SQL)"
+      },
+      {
+        foreign: "zarządzanie pamięcią podręczną",
+        transcription: "[zaʐɔnd͡zaɲɛ pamʲɛɲt͡ɕɔw pɔdrɛnt͡ʂnɔw]",
+        answers: ["управление кэшем", "кэширование", "менеджмент кэша"],
+        hint: "Инвалидация и хранение быстрого буфера CPU/RAM"
+      }
+    ];
+
+    let currentIndex = 0;
+    let rightCount = 5;
+    let wrongCount = 35;
+    let streak = 3;
+
+    const inputEl = document.getElementById('translationInput');
+    const targetWordEl = document.getElementById('targetWord');
+    const transcriptionEl = document.getElementById('transcription');
+    const hintBubbleEl = document.getElementById('hintBubble');
+    const hintBtnTextEl = document.getElementById('hintBtnText');
+    const feedbackStripEl = document.getElementById('feedbackStrip');
+    const feedbackIconEl = document.getElementById('feedbackIcon');
+    const feedbackTextEl = document.getElementById('feedbackText');
+    const canonicalAnswerEl = document.getElementById('canonicalAnswer');
+    const statRightEl = document.getElementById('statRight');
+    const statWrongEl = document.getElementById('statWrong');
+    const currentWordNumEl = document.getElementById('currentWordNum');
+    const deckProgressBarEl = document.getElementById('deckProgressBar');
+    const inputActionIconEl = document.getElementById('inputActionIcon');
+    const cardContainerEl = document.getElementById('typingCardContainer');
+
+    inputEl.addEventListener('input', () => {
+      if (inputEl.value.trim().length > 0) {
+        inputActionIconEl.innerText = 'close';
+      } else {
+        inputActionIconEl.innerText = 'mic';
+      }
+    });
+
+    window.clearOrVoiceAction = function() {
+      if (inputEl.value.length > 0) {
+        inputEl.value = '';
+        inputActionIconEl.innerText = 'mic';
+        inputEl.focus();
+      } else {
+        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+          const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+          const recognition = new SpeechRec();
+          recognition.lang = 'ru-RU';
+          recognition.onstart = () => { inputActionIconEl.innerText = 'graphic_eq'; };
+          recognition.onresult = (event) => {
+            const transcript = event.results[0][0].transcript;
+            inputEl.value = transcript;
+            inputActionIconEl.innerText = 'close';
+            inputEl.focus();
+          };
+          recognition.onerror = () => { inputActionIconEl.innerText = 'mic'; };
+          recognition.onend = () => { if (!inputEl.value) inputActionIconEl.innerText = 'mic'; };
+          recognition.start();
+        } else {
+          inputEl.focus();
+        }
+      }
+    };
+
+    window.toggleHint = function() {
+      if (hintBubbleEl.classList.contains('hidden')) {
+        hintBubbleEl.innerText = '💡 ' + wordsDataset[currentIndex].hint;
+        hintBubbleEl.classList.remove('hidden');
+        hintBtnTextEl.innerText = 'Скрыть';
+      } else {
+        hintBubbleEl.classList.add('hidden');
+        hintBtnTextEl.innerText = 'Подсказка';
+      }
+    };
+
+    window.playCurrentWordAudio = function() {
+      if ('speechSynthesis' in window) {
+        const text = wordsDataset[currentIndex].foreign;
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'pl-PL';
+        utter.rate = 0.9;
+        window.speechSynthesis.speak(utter);
+      }
+    };
+
+    window.checkUserInput = function() {
+      const val = inputEl.value.trim().toLowerCase();
+      if (!val) {
+        inputEl.focus();
+        return;
+      }
+
+      const activeItem = wordsDataset[currentIndex];
+      const isCorrect = activeItem.answers.some(ans => ans.toLowerCase() === val || val.includes(ans.toLowerCase()));
+
+      feedbackStripEl.classList.remove('hidden', 'bg-error-container', 'text-on-error-container', 'bg-surface-container-highest', 'text-primary');
+
+      if (isCorrect) {
+        rightCount++;
+        statRightEl.innerText = rightCount < 10 ? '0' + rightCount : rightCount;
+        feedbackStripEl.classList.add('bg-surface-container-highest', 'text-primary', 'flex');
+        feedbackIconEl.innerText = 'check_circle';
+        feedbackTextEl.innerText = 'Отлично! Верно';
+        canonicalAnswerEl.innerText = activeItem.answers[0];
+
+        // Haptic card pop
+        cardContainerEl.style.transform = 'scale(1.02)';
+        setTimeout(() => { cardContainerEl.style.transform = 'scale(1)'; }, 150);
+
+        setTimeout(() => {
+          nextCard();
+        }, 900);
+      } else {
+        wrongCount++;
+        statWrongEl.innerText = wrongCount;
+        feedbackStripEl.classList.add('bg-error-container', 'text-on-error-container', 'flex');
+        feedbackIconEl.innerText = 'cancel';
+        feedbackTextEl.innerText = 'Правильно: ';
+        canonicalAnswerEl.innerText = activeItem.answers[0];
+
+        // Haptic shake animation
+        cardContainerEl.style.transform = 'translateX(-8px)';
+        setTimeout(() => { cardContainerEl.style.transform = 'translateX(8px)'; }, 70);
+        setTimeout(() => { cardContainerEl.style.transform = 'translateX(-4px)'; }, 140);
+        setTimeout(() => { cardContainerEl.style.transform = 'translateX(0)'; }, 210);
+
+        setTimeout(() => {
+          nextCard();
+        }, 1600);
+      }
+    };
+
+    window.handleSkip = function() {
+      const activeItem = wordsDataset[currentIndex];
+      wrongCount++;
+      statWrongEl.innerText = wrongCount;
+
+      feedbackStripEl.classList.remove('hidden');
+      feedbackStripEl.className = 'flex items-center justify-between px-3 py-1.5 rounded-lg text-xs font-medium bg-surface-container-highest text-tertiary';
+      feedbackIconEl.innerText = 'info';
+      feedbackTextEl.innerText = 'Ответ: ';
+      canonicalAnswerEl.innerText = activeItem.answers[0];
+
+      setTimeout(() => {
+        nextCard();
+      }, 1300);
+    };
+
+    function nextCard() {
+      currentIndex = (currentIndex + 1) % wordsDataset.length;
+      const nextItem = wordsDataset[currentIndex];
+
+      // Reset fields
+      inputEl.value = '';
+      inputActionIconEl.innerText = 'mic';
+      feedbackStripEl.classList.add('hidden');
+      feedbackStripEl.classList.remove('flex');
+      hintBubbleEl.classList.add('hidden');
+      hintBtnTextEl.innerText = 'Подсказка';
+
+      targetWordEl.innerText = nextItem.foreign;
+      transcriptionEl.innerText = nextItem.transcription;
+      currentWordNumEl.innerText = (currentIndex + 1);
+
+      const pct = Math.round(((currentIndex + 1) / 44) * 100);
+      deckProgressBarEl.style.width = Math.max(8, pct) + '%';
+
+      inputEl.focus();
+    }
+
+    // Keyboard support: Esc for skip
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        window.handleSkip();
+      }
+    });
+  })();
+</script></main>
+<!-- BEGIN: Floating Bottom Navigation + Circular Chat FAB (Exact liquid glass match) -->
+<footer class="relative z-30 px-6 pb-6 pt-1 pointer-events-auto" data-purpose="footer-navigation">
+<div class="flex items-center justify-between gap-3">
+<!-- Liquid Frosted Capsule Bar -->
+<div class="flex-1 backdrop-blur-2xl rounded-full py-1 px-2 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_18px_36px_-6px_rgba(0,0,0,0.85)]" style="background: rgba(20, 22, 32, 0.45); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border-color: rgba(255, 255, 255, 0.14);">
+<nav class="flex items-center justify-around">
+<!-- Tab 1: Profile (Home/Profile) -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/45 hover:text-white transition-colors group" title="Профиль">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">person</span>
+<span class="text-[9px] font-medium tracking-tight mt-0.5 text-white/45 group-hover:text-white">Профиль</span>
+</button>
+<!-- Tab 2: Decks / Memory (Active with soft pink glow) -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-4 text-primary relative group" title="Колоды">
+<div class="absolute inset-0 rounded-full bg-primary/20 blur-md pointer-events-none -z-10"></div>
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px] text-primary drop-shadow-[0_0_10px_rgba(255,130,172,0.6)]">view_carousel</span>
+</div>
+<span class="text-[9px] font-bold text-primary mt-0.5 tracking-tight drop-shadow-sm">Колоды</span>
+</button>
+<!-- Tab 3: Settings -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/45 hover:text-white transition-colors group" title="Настройки">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">settings</span>
+<span class="text-[9px] font-medium tracking-tight mt-0.5 text-white/45 group-hover:text-white">Настройки</span>
+</button>
+</nav>
+</div>
+<!-- Separate Circular Liquid Glass Chat FAB -->
+<button class="press-bounce w-[48px] h-[48px] rounded-full flex items-center justify-center backdrop-blur-2xl hover:border-white/20 border border-white/10 text-white/70 hover:text-white shadow-[inset_0_1px_2px_rgba(255,255,255,0.14),0_18px_36px_-6px_rgba(0,0,0,0.85)] flex-shrink-0 group" onclick="openChatPrompt()" style="background: rgba(20, 22, 32, 0.45); backdrop-filter: blur(28px); border-color: rgba(255, 255, 255, 0.14);" title="Ассистент / Чат">
+<span class="material-symbols-outlined text-[20px] text-white/75 group-hover:text-white transition-transform group-hover:scale-105">chat_bubble</span>
+</button>
+</div>
+</footer>
+<!-- END: Floating Bottom Navigation -->
+</div>
+<!-- Interactive Deck & Animation Script -->
+<script>
+  let isFlipped = false;
+  let cardIndex = 0;
+  let memoriesCount = 35;
+  let connectionsCount = 230;
+
+  const cardsData = [
+    {
+      subhead: "AUG 10:",
+      title: "You always make room for a second chance for what truly matters",
+      desc: "You called your mom on the way home. She said her stomach still wasn't feeli...",
+      category: "Meeting",
+      transTitle: "Ты всегда оставляешь шанс тому, что действительно важно",
+      transDesc: "Заметка о разговоре с мамой по пути домой и поддержке близких."
+    },
+    {
+      subhead: "TECH TERM 14:",
+      title: "middleware [ˈmɪdlˌwɛər]",
+      desc: "Express uses middleware functions to process incoming requests between client and server.",
+      category: "Frontend",
+      transTitle: "Промежуточное программное обеспечение (ПО)",
+      transDesc: "Слой логики между входящим HTTP-запросом и конечным обработчиком маршрута."
+    },
+    {
+      subhead: "ARCH 22:",
+      title: "idempotency key in payment flows",
+      desc: "Ensures repeated API requests yield identical outcomes without duplicate card charges.",
+      category: "Backend",
+      transTitle: "Идемпотентность транзакций",
+      transDesc: "Гарантия выполнения операции ровно один раз даже при повторной отправке запроса."
+    }
+  ];
+
+  function flipCard() {
+    isFlipped = !isFlipped;
+    const details = document.getElementById('cardBackDetails');
+    const desc = document.getElementById('cardDescWrapper');
+
+    if (isFlipped) {
+      details.classList.remove('hidden');
+      details.classList.add('flex');
+      desc.classList.add('opacity-40');
+    } else {
+      details.classList.add('hidden');
+      details.classList.remove('flex');
+      desc.classList.remove('opacity-40');
+    }
+  }
+
+  function handleAction(remembered) {
+    const card = document.getElementById('activeCard');
+    
+    // Animate tactile swipe off
+    card.style.transform = remembered ? 'translateX(75px) rotate(6deg)' : 'translateX(-75px) rotate(-6deg)';
+    card.style.opacity = '0';
+
+    if (remembered) {
+      connectionsCount += 1;
+      document.getElementById('statConnections').innerHTML = `${connectionsCount}`;
+    }
+
+    setTimeout(() => {
+      cardIndex = (cardIndex + 1) % cardsData.length;
+      const data = cardsData[cardIndex];
+
+      document.getElementById('cardSubhead').innerText = data.subhead;
+      document.getElementById('cardTitle').innerText = data.title;
+      document.getElementById('cardDescription').innerText = data.desc;
+      document.getElementById('cardCategoryTag').innerText = data.category;
+      document.getElementById('cardTranslationTitle').innerText = data.transTitle;
+      document.getElementById('cardTranscriptionInfo').innerText = data.transDesc;
+
+      // Reset flip
+      isFlipped = false;
+      const details = document.getElementById('cardBackDetails');
+      details.classList.add('hidden');
+      details.classList.remove('flex');
+      document.getElementById('cardDescWrapper').classList.remove('opacity-40');
+
+      card.style.transform = 'translateX(0px) rotate(0deg) scale(0.96)';
+      setTimeout(() => {
+        card.style.transform = 'translateX(0px) rotate(0deg) scale(1)';
+        card.style.opacity = '1';
+      }, 40);
+    }, 200);
+  }
+
+  function playAudio() {
+    const textToSpeak = cardsData[cardIndex].title;
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.rate = 0.95;
+      utterance.lang = 'en-US';
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  function editCardMeta() {
+    const newTitle = prompt("Редактировать заметку / слово:", cardsData[cardIndex].title);
+    if (newTitle) {
+      cardsData[cardIndex].title = newTitle;
+      document.getElementById('cardTitle').innerText = newTitle;
+    }
+  }
+
+  function openChatPrompt() {
+    alert("Чат-ассистент готов к разбору текущей карточки!");
+  }
+
+  // Swipe gesture support
+  let touchStartX = 0;
+  const cardElem = document.getElementById('activeCard');
+
+  cardElem.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  cardElem.addEventListener('touchend', (e) => {
+    const touchEndX = e.changedTouches[0].screenX;
+    const diff = touchEndX - touchStartX;
+
+    if (diff > 50) {
+      handleAction(true); // Right: remember
+    } else if (diff < -50) {
+      handleAction(false); // Left: ignore / repeat
+    }
+  }, { passive: true });
+</script>
+
+
+
+
+
+
+
+
+
+
+</body></html>

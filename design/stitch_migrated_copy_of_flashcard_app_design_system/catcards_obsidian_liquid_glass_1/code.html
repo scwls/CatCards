@@ -1,0 +1,441 @@
+<!DOCTYPE html><html lang="ru"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>CatCards - Obsidian Flow</title>
+<!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          background: "#030305",
+          surface: "#0c0d12",
+          "surface-container": "#161822",
+          "surface-container-high": "#222533",
+          primary: "#ff82ac",
+          "primary-glow": "rgba(255, 130, 172, 0.38)",
+          "on-surface": "#f1eff7",
+          "on-surface-variant": "#9a99a8",
+          outline: "#555566"
+        },
+        fontFamily: {
+          sans: ["\"Plus Jakarta Sans\"", "sans-serif"],
+          mono: ["\"JetBrains Mono\"", "monospace"]
+        }
+      }
+    }
+  }
+</script>
+<style data-stitch-css-vh="9cfdbd44e5df35e7===
+  body {
+    background-color: #000000;
+    color: #f1eff7;
+    font-family: &#39;Plus Jakarta Sans&#39;, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    min-height: max(884px, 100dvh);
+  }
+
+  /* Slashed Zero Typography */
+  .stat-zero {
+    font-family: &#39;JetBrains Mono&#39;, monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: &#34;zero&#34; 1;
+  }
+
+  /* Tactile Multi-card Underlying Shadows like Image 3 */
+  .card-under-shelf {
+    box-shadow: 
+      0 12px 0 -4px rgba(26, 28, 38, 0.95),
+      0 13px 1px -4px rgba(255, 255, 255, 0.08),
+      0 23px 0 -8px rgba(18, 20, 28, 0.9),
+      0 24px 1px -8px rgba(255, 255, 255, 0.05),
+      0 34px 0 -12px rgba(12, 13, 20, 0.8),
+      0 42px 70px -10px rgba(0, 0, 0, 0.92);
+  }
+
+  .glass-card-shell {
+    background: linear-gradient(180deg, rgba(32, 34, 46, 0.82) 0%, rgba(18, 19, 27, 0.94) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  .pill-action-btn {
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.16);
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .press-bounce {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+  }
+  .press-bounce:active {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+">
+  body {
+    background-color: #000000;
+    color: #f1eff7;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    min-height: max(884px, 884px);
+  }
+
+  /* Slashed Zero Typography */
+  .stat-zero {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: "zero" 1;
+  }
+
+  /* Tactile Multi-card Underlying Shadows like Image 3 */
+  .card-under-shelf {
+    box-shadow: 
+      0 12px 0 -4px rgba(26, 28, 38, 0.95),
+      0 13px 1px -4px rgba(255, 255, 255, 0.08),
+      0 23px 0 -8px rgba(18, 20, 28, 0.9),
+      0 24px 1px -8px rgba(255, 255, 255, 0.05),
+      0 34px 0 -12px rgba(12, 13, 20, 0.8),
+      0 42px 70px -10px rgba(0, 0, 0, 0.92);
+  }
+
+  .glass-card-shell {
+    background: linear-gradient(180deg, rgba(32, 34, 46, 0.82) 0%, rgba(18, 19, 27, 0.94) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  .pill-action-btn {
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.16);
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .press-bounce {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+  }
+  .press-bounce:active {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+<meta content="web_standard" name="shell-type">
+</head>
+<body class="min-h-[884px] w-full flex justify-center bg-black overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- Mobile Frame Container (Portrait iOS 393x852 standard) -->
+<div class="relative w-full max-w-[412px] min-h-[884px] bg-black flex flex-col justify-between overflow-hidden shadow-2xl border-x border-white/[0.04]" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- AMBIENT PINK GLOW: Pure black top, radiant soft magenta/pink glow rising from the BOTTOM 35-42% -->
+<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+<!-- Pink bottom radiating spotlight -->
+<div class="absolute -bottom-16 inset-x-0 h-[48%] pointer-events-none" style="background: radial-gradient(100% 80% at 50% 95%, rgba(255, 105, 160, 0.42) 0%, rgba(230, 60, 130, 0.28) 28%, rgba(160, 30, 95, 0.16) 54%, rgba(0, 0, 0, 0) 85%);"></div>
+<div class="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[340px] h-[220px] rounded-full blur-[80px] bg-[#ff6398]/25 pointer-events-none"></div>
+</div>
+<!-- BEGIN: Top Status Bar (Matching reference 9:41 style) -->
+<header class="relative z-20 pt-3 px-8 pb-1 flex justify-between items-center text-xs tracking-tight text-white/80" data-purpose="mobile-status-bar">
+<span class="font-semibold text-[13px] tracking-tight text-white/95">9:41</span>
+<div class="flex items-center space-x-1.5 text-white/85">
+<!-- Cellular signal -->
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M2 22h20V2z"></path>
+</svg>
+<!-- WiFi -->
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M12 3c-4.97 0-9.43 2.05-12.63 5.37l1.41 1.41C3.62 7.05 7.55 5.2 12 5.2c4.45 0 8.38 1.85 11.22 4.58l1.41-1.41C21.43 5.05 16.97 3 12 3zm0 4.8c-3.65 0-6.92 1.51-9.27 3.95l1.41 1.41C5.9 11.36 8.78 10 12 10c3.22 0 6.1 1.36 7.86 3.16l1.41-1.41C18.92 9.31 15.65 7.8 12 7.8zm0 4.8c-2.32 0-4.41.97-5.91 2.53l5.91 6.87 5.91-6.87C16.41 13.57 14.32 12.6 12 12.6z"></path>
+</svg>
+<!-- Battery -->
+<div class="w-5 h-2.5 rounded-[4px] border border-white/80 p-0.5 flex items-center">
+<div class="h-full w-3 bg-white/95 rounded-[1.5px]"></div>
+</div>
+</div>
+</header>
+<!-- END: Top Status Bar -->
+<!-- Main Scroll/Content Canvas -->
+<main class="relative z-10 flex-1 px-6 pt-2 pb-24 flex flex-col justify-between overflow-y-auto no-scrollbar" data-purpose="app-main-content">
+<!-- TOP SECTION: EXACT 3-Column Metrics (Reference Image 3: 35 Memories | 230 Connections | 05 Dimensions) -->
+<div class="flex items-center justify-between gap-3 px-1 pt-1 pb-1">
+  <button class="press-bounce flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-surface text-xs font-semibold tracking-tight transition-all duration-200 cursor-pointer" onclick="history.back()" style="background: linear-gradient(rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(20px); box-shadow: rgba(255, 255, 255, 0.22) 0px 1px 1px 0px inset;">
+    <span class="material-symbols-outlined text-[16px] text-primary">arrow_back</span>
+    <span class="text-[12px] font-medium tracking-tight text-white/90">Назад</span>
+  </button>
+  <div class="flex items-center space-x-1.5 px-3.5 py-2 rounded-full text-white/90 text-xs font-medium tracking-wide transition-all duration-200" style="background: linear-gradient(180deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%); border: 1px solid rgba(255, 255, 255, 0.14); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); box-shadow: inset 0 1px 1px 0 rgba(255, 255, 255, 0.22);">
+    <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse drop-shadow-[0_0_6px_rgba(255,130,172,0.8)]"></span>
+    <span class="text-[11px] font-semibold tracking-wider text-white/90 uppercase">СВАЙПЫ</span>
+  </div>
+</div><section class="grid grid-cols-3 pt-3 pb-2 text-center" data-purpose="top-metrics-cluster">
+<!-- Metric 1: 35 / Memories (Карточки) -->
+<div class="flex flex-col items-center">
+<span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statMemories">35</span>
+<span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Неправильно</span>
+</div>
+<!-- Metric 2: 230 / Connections (Связи) -->
+<div class="flex flex-col items-center">
+<span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statConnections">23<span class="stat-zero">0</span></span>
+<span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Всего </span>
+</div>
+<!-- Metric 3: 05 / Dimensions (Темы) -->
+<div class="flex flex-col items-center">
+<span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statDimensions"><span class="stat-zero">0</span>5</span>
+<span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Правильно</span>
+</div>
+</section>
+<!-- CENTRAL FLOATING LIQUID GLASS CARD STACK -->
+<section class="relative w-full flex flex-col items-center justify-center my-auto py-2" data-purpose="central-card-stack">
+<!-- Multi-layered Underlying Physical Stack Rim (giving exact tactile depth as in reference) -->
+<div class="relative w-full max-w-[342px]">
+<!-- Bottom Stack Base Shelf -->
+<div class="card-under-shelf rounded-[32px]">
+<!-- Primary Active Foreground Card -->
+<div class="glass-card-shell relative w-full rounded-[30px] p-4 flex flex-col justify-between overflow-hidden transition-all duration-300 cursor-pointer" id="activeCard" onclick="flipCard()"><!-- Full card background image with gradient overlays -->
+<div class="absolute inset-0 bg-cover bg-center -z-10" style="background-image: url(&#39;images/image_1.png&#39;);"></div>
+<div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-black/30 -z-10"></div>
+
+<!-- Top Header Bar inside Card: Category Pill & Edit Button -->
+<div class="relative z-10 flex items-center justify-between w-full mb-6">
+  <span class="inline-flex items-center px-3 py-1 rounded-full bg-black/45 backdrop-blur-xl border border-white/15 text-[11px] font-medium text-white/90 shadow-sm" id="cardCategoryTag">
+    Название колоды</span>
+  <button class="press-bounce w-7 h-7 rounded-full bg-black/45 hover:bg-black/60 backdrop-blur-xl border border-white/15 text-white/80 hover:text-white flex items-center justify-center shadow-sm" onclick="event.stopPropagation(); editCardMeta();" title="Редактировать">
+    <span class="material-symbols-outlined text-[14px]">edit</span>
+  </button>
+</div>
+
+<!-- Card Content Body -->
+<div class="relative z-10 px-1 space-y-2 mb-4">
+  <h2 class="text-[19px] sm:text-[20px] font-bold tracking-tight text-white leading-snug drop-shadow-md transition-all duration-200" id="cardTitle">
+    Текст карточки</h2>
+  <div class="flex items-stretch space-x-2.5 pt-1.5 opacity-40" id="cardDescWrapper">
+    <div class="w-[2px] bg-white/30 rounded-full flex-shrink-0"></div>
+  </div>
+  <div class="flex-col pt-2 border-t border-white/10 mt-2 text-[12px] flex" id="cardBackDetails">
+    <div class="flex items-center space-x-2 text-primary font-semibold mb-0.5">
+      <span class="material-symbols-outlined text-[15px]">translate</span>
+      <span id="cardTranslationTitle">Перевод карточки</span>
+    </div>
+    
+  </div>
+</div>
+
+<!-- Bottom Card Action Trio Row -->
+<div class="relative z-10 grid grid-cols-3 gap-2.5 pt-1" data-purpose="card-action-trio"></div></div>
+</div>
+</div>
+</section>
+<!-- SUBTITLE / GESTURE HINT BELOW CARD (Exact match to reference text layout) -->
+<section class="text-center pt-2 pb-3 px-4" data-purpose="gesture-guidance-hint">
+<p class="text-xs leading-tight text-white/45 font-normal tracking-wide text-center">Смахните влево, если не знаете перевод, вправо — если знаете</p>
+</section>
+</main>
+<!-- BEGIN: Floating Bottom Navigation + Circular Chat FAB (Exact liquid glass match) -->
+<footer class="relative z-30 px-6 pb-6 pt-1 pointer-events-auto" data-purpose="footer-navigation">
+<div class="flex items-center justify-between gap-3">
+<!-- Liquid Frosted Capsule Bar -->
+<div class="flex-1 backdrop-blur-2xl rounded-full py-1 px-2 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_18px_36px_-6px_rgba(0,0,0,0.85)]" style="background: rgba(20, 22, 32, 0.45); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border-color: rgba(255, 255, 255, 0.14);">
+<nav class="flex items-center justify-around">
+<!-- Tab 1: Profile (Home/Profile) -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/45 hover:text-white transition-colors group" title="Профиль">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">person</span>
+<span class="text-[9px] font-medium tracking-tight mt-0.5 text-white/45 group-hover:text-white">Профиль</span>
+</button>
+<!-- Tab 2: Decks / Memory (Active with soft pink glow) -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-4 text-primary relative group" title="Колоды">
+<div class="absolute inset-0 rounded-full bg-primary/20 blur-md pointer-events-none -z-10"></div>
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px] text-primary drop-shadow-[0_0_10px_rgba(255,130,172,0.6)]">view_carousel</span>
+</div>
+<span class="text-[9px] font-bold text-primary mt-0.5 tracking-tight drop-shadow-sm">Колоды</span>
+</button>
+<!-- Tab 3: Settings -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/45 hover:text-white transition-colors group" title="Настройки">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">settings</span>
+<span class="text-[9px] font-medium tracking-tight mt-0.5 text-white/45 group-hover:text-white">Настройки</span>
+</button>
+</nav>
+</div>
+<!-- Separate Circular Liquid Glass Chat FAB -->
+<button class="press-bounce w-[48px] h-[48px] rounded-full flex items-center justify-center backdrop-blur-2xl hover:border-white/20 border border-white/10 text-white/70 hover:text-white shadow-[inset_0_1px_2px_rgba(255,255,255,0.14),0_18px_36px_-6px_rgba(0,0,0,0.85)] flex-shrink-0 group" onclick="openChatPrompt()" title="Ассистент / Чат" style="background: rgba(20, 22, 32, 0.45); backdrop-filter: blur(28px); border-color: rgba(255, 255, 255, 0.14);">
+<span class="material-symbols-outlined text-[20px] text-white/75 group-hover:text-white transition-transform group-hover:scale-105">chat_bubble</span>
+</button>
+</div>
+</footer>
+<!-- END: Floating Bottom Navigation -->
+</div>
+<!-- Interactive Deck & Animation Script -->
+<script>
+  let isFlipped = false;
+  let cardIndex = 0;
+  let memoriesCount = 35;
+  let connectionsCount = 230;
+
+  const cardsData = [
+    {
+      subhead: "AUG 10:",
+      title: "You always make room for a second chance for what truly matters",
+      desc: "You called your mom on the way home. She said her stomach still wasn't feeli...",
+      category: "Meeting",
+      transTitle: "Ты всегда оставляешь шанс тому, что действительно важно",
+      transDesc: "Заметка о разговоре с мамой по пути домой и поддержке близких."
+    },
+    {
+      subhead: "TECH TERM 14:",
+      title: "middleware [ˈmɪdlˌwɛər]",
+      desc: "Express uses middleware functions to process incoming requests between client and server.",
+      category: "Frontend",
+      transTitle: "Промежуточное программное обеспечение (ПО)",
+      transDesc: "Слой логики между входящим HTTP-запросом и конечным обработчиком маршрута."
+    },
+    {
+      subhead: "ARCH 22:",
+      title: "idempotency key in payment flows",
+      desc: "Ensures repeated API requests yield identical outcomes without duplicate card charges.",
+      category: "Backend",
+      transTitle: "Идемпотентность транзакций",
+      transDesc: "Гарантия выполнения операции ровно один раз даже при повторной отправке запроса."
+    }
+  ];
+
+  function flipCard() {
+    isFlipped = !isFlipped;
+    const details = document.getElementById('cardBackDetails');
+    const desc = document.getElementById('cardDescWrapper');
+
+    if (isFlipped) {
+      details.classList.remove('hidden');
+      details.classList.add('flex');
+      desc.classList.add('opacity-40');
+    } else {
+      details.classList.add('hidden');
+      details.classList.remove('flex');
+      desc.classList.remove('opacity-40');
+    }
+  }
+
+  function handleAction(remembered) {
+    const card = document.getElementById('activeCard');
+    
+    // Animate tactile swipe off
+    card.style.transform = remembered ? 'translateX(75px) rotate(6deg)' : 'translateX(-75px) rotate(-6deg)';
+    card.style.opacity = '0';
+
+    if (remembered) {
+      connectionsCount += 1;
+      document.getElementById('statConnections').innerHTML = `${connectionsCount}`;
+    }
+
+    setTimeout(() => {
+      cardIndex = (cardIndex + 1) % cardsData.length;
+      const data = cardsData[cardIndex];
+
+      document.getElementById('cardSubhead').innerText = data.subhead;
+      document.getElementById('cardTitle').innerText = data.title;
+      document.getElementById('cardDescription').innerText = data.desc;
+      document.getElementById('cardCategoryTag').innerText = data.category;
+      document.getElementById('cardTranslationTitle').innerText = data.transTitle;
+      document.getElementById('cardTranscriptionInfo').innerText = data.transDesc;
+
+      // Reset flip
+      isFlipped = false;
+      const details = document.getElementById('cardBackDetails');
+      details.classList.add('hidden');
+      details.classList.remove('flex');
+      document.getElementById('cardDescWrapper').classList.remove('opacity-40');
+
+      card.style.transform = 'translateX(0px) rotate(0deg) scale(0.96)';
+      setTimeout(() => {
+        card.style.transform = 'translateX(0px) rotate(0deg) scale(1)';
+        card.style.opacity = '1';
+      }, 40);
+    }, 200);
+  }
+
+  function playAudio() {
+    const textToSpeak = cardsData[cardIndex].title;
+    if ('speechSynthesis' in window) {
+      const utterance = new SpeechSynthesisUtterance(textToSpeak);
+      utterance.rate = 0.95;
+      utterance.lang = 'en-US';
+      window.speechSynthesis.speak(utterance);
+    }
+  }
+
+  function editCardMeta() {
+    const newTitle = prompt("Редактировать заметку / слово:", cardsData[cardIndex].title);
+    if (newTitle) {
+      cardsData[cardIndex].title = newTitle;
+      document.getElementById('cardTitle').innerText = newTitle;
+    }
+  }
+
+  function openChatPrompt() {
+    alert("Чат-ассистент готов к разбору текущей карточки!");
+  }
+
+  // Swipe gesture support
+  let touchStartX = 0;
+  const cardElem = document.getElementById('activeCard');
+
+  cardElem.addEventListener('touchstart', (e) => {
+    touchStartX = e.changedTouches[0].screenX;
+  }, { passive: true });
+
+  cardElem.addEventListener('touchend', (e) => {
+    const touchEndX = e.changedTouches[0].screenX;
+    const diff = touchEndX - touchStartX;
+
+    if (diff > 50) {
+      handleAction(true); // Right: remember
+    } else if (diff < -50) {
+      handleAction(false); // Left: ignore / repeat
+    }
+  }, { passive: true });
+</script>
+
+
+
+
+</body></html>

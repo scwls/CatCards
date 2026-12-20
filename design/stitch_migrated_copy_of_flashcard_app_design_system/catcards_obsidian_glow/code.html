@@ -1,0 +1,307 @@
+<!DOCTYPE html><html lang="ru" style="width: 100%; min-height: 100%; box-sizing: border-box;"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>CatCards - Obsidian Glow</title>
+<!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700;800;900&amp;display=swap" rel="stylesheet"><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@300..600,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {darkMode: "class", theme: {extend: {colors: {"primary-fixed": "#ffd8e7", "on-tertiary-fixed-variant": "#1a520d", "on-secondary-container": "#d9a7bd", "secondary-fixed": "#ffd8e7", "error-container": "#93000a", "surface-container-highest": "#3b3236", "on-error-container": "#ffdad6", "surface-container": "#251d21", "on-surface": "#eedfe3", "on-surface-variant": "#d7c1c8", "on-primary-fixed-variant": "#772a55", "outline-variant": "#524249", "on-background": "#eedfe3", "surface-dim": "#181114", "on-secondary-fixed-variant": "#613b4d", "secondary-container": "#613b4d", "on-primary-fixed": "#3d0026", "on-primary": "#5b123e", "inverse-primary": "#94416e", secondary: "#ebb8ce", "surface-tint": "#ffafd4", "surface-bright": "#40373a", primary: "#ffafd4", "primary-container": "#eb8aba", "on-secondary": "#482636", "on-error": "#690005", outline: "#9f8c93", "surface-container-low": "#21191d", "surface-container-high": "#30282b", "tertiary-fixed-dim": "#99d683", "secondary-fixed-dim": "#ebb8ce", background: "#181114", tertiary: "#99d683", "surface-container-lowest": "#130c0f", error: "#ffb4ab", "tertiary-fixed": "#b4f39c", "inverse-surface": "#eedfe3", "on-tertiary-container": "#0f4804", "primary-fixed-dim": "#ffafd4", "on-secondary-fixed": "#301121", "on-tertiary": "#063900", "on-primary-container": "#6c204c", "surface-variant": "#3b3236", "on-tertiary-fixed": "#022100", "tertiary-container": "#7cb868", surface: "#181114", "inverse-on-surface": "#372e31"}, fontFamily: {sans: ["\"Plus Jakarta Sans\"", "sans-serif"], mono: ["\"JetBrains Mono\"", "monospace"], headline: ["Plus Jakarta Sans"], display: ["Plus Jakarta Sans"], body: ["Plus Jakarta Sans"], label: ["Plus Jakarta Sans"]}, fontSize: {}, borderRadius: {DEFAULT: "1rem", lg: "2rem", xl: "3rem", full: "9999px"}}}}
+  </script>
+<style>
+    body {
+      background-color: #050609;
+      color: #e2e1ed;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* Ambient Warm Obsidian Glow */
+    .ambient-warm-glow {
+      background: radial-gradient(circle at 50% 42%, rgba(220, 100, 60, 0.14) 0%, rgba(140, 60, 45, 0.08) 35%, rgba(12, 14, 22, 0) 70%);
+    }
+
+    /* Stacked tactile card underneath shadows */
+    .card-stack-base {
+      box-shadow: 
+        0 14px 0 -4px rgba(22, 25, 36, 0.8),
+        0 15px 1px -4px rgba(255, 255, 255, 0.05),
+        0 26px 0 -8px rgba(15, 17, 26, 0.6),
+        0 27px 1px -8px rgba(255, 255, 255, 0.03),
+        0 30px 60px -12px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Glass pill & panels matching image 15 */
+    .obsidian-glass {
+      background: linear-gradient(175deg, rgba(34, 38, 52, 0.72) 0%, rgba(18, 20, 30, 0.85) 100%);
+      backdrop-filter: blur(36px);
+      -webkit-backdrop-filter: blur(36px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+
+    .obsidian-panel {
+      background: rgba(18, 20, 30, 0.65);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .pill-blur-btn {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    .press-bounce {
+      transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+    }
+    .press-bounce:active {
+      transform: scale(0.96);
+      opacity: 0.85;
+    }
+
+    /* Guaranteed Slashed Zero Styling */
+    .stat-num, .stat-mono {
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: slashed-zero tabular-nums;
+      font-feature-settings: "zero" 1;
+    }
+
+    .slashed-zero {
+      position: relative;
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-variant-numeric: slashed-zero tabular-nums;
+      font-feature-settings: "zero" 1;
+    }
+    .slashed-zero::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 18%;
+      width: 64%;
+      height: 1.5px;
+      background-color: currentColor;
+      transform: translateY(-50%) rotate(-45deg);
+      pointer-events: none;
+      opacity: 0.95;
+    }
+  </style>
+<style data-stitch-css-vh="08cd4b111bbde276===
+    body {
+      min-height: max(884px, 100dvh);
+    }
+  ">
+    body {
+      min-height: max(884px, 884px);
+    }
+  </style>
+  </head>
+<body class="min-h-[884px] w-full flex justify-center bg-[#050609] overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- Mobile Frame Container (Portrait iOS 393x852 standard) -->
+<div class="relative w-full max-w-[412px] min-h-[884px] bg-[#090a10] flex flex-col justify-between overflow-hidden shadow-2xl border-x border-white/[0.04]" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- Ambient Obsidian Centered Warm Aura -->
+<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden"><div class="absolute inset-0 pointer-events-none" style="background: linear-gradient(rgba(80, 23, 48, 0.95) 0%, rgba(56, 18, 35, 0.75) 25%, rgba(28, 13, 22, 0.45) 42%, rgb(12, 13, 18) 65%, rgb(8, 9, 12) 100%);"></div><div class="absolute inset-0 bg-gradient-to-b from-transparent via-[#050609]/60 to-[#050609] pointer-events-none"></div></div>
+<!-- BEGIN: Top Status Bar (Matching reference 9:41 style) -->
+<section class="relative z-20 pt-3 px-8 pb-1 flex justify-between items-center text-xs tracking-tight text-white/80" data-purpose="mobile-status-bar">
+<span class="font-semibold text-[13px] tracking-tight text-white/90">9:41</span>
+<!-- Minimal iOS Status Cluster -->
+<div class="flex items-center space-x-2 text-white/80">
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M12 3c-4.97 0-9.43 2.05-12.63 5.37l1.41 1.41C3.62 7.05 7.55 5.2 12 5.2c4.45 0 8.38 1.85 11.22 4.58l1.41-1.41C21.43 5.05 16.97 3 12 3zm0 4.8c-3.65 0-6.92 1.51-9.27 3.95l1.41 1.41C5.9 11.36 8.78 10 12 10c3.22 0 6.1 1.36 7.86 3.16l1.41-1.41C18.92 9.31 15.65 7.8 12 7.8zm0 4.8c-2.32 0-4.41.97-5.91 2.53l5.91 6.87 5.91-6.87C16.41 13.57 14.32 12.6 12 12.6z"></path>
+</svg>
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M2 22h20V2z"></path>
+</svg>
+<div class="w-5 h-2.5 rounded-[4px] border border-white/70 p-0.5 flex items-center">
+<div class="h-full w-3 bg-white/90 rounded-[1.5px]"></div>
+</div>
+</div>
+</section>
+<!-- END: Top Status Bar -->
+<!-- Main Content (Decks & Clean Metric Counters like 35 / 230 / 05 in reference) -->
+<main class="relative z-10 flex-1 px-6 pt-3 pb-28 overflow-y-auto no-scrollbar space-y-5" data-purpose="app-main-content">
+<!-- Minimalist Stats Header (Reference layout with 3 key stats) -->
+<header class="space-y-4 pt-1" data-purpose="app-header">
+<div class="flex items-center justify-between">
+<!-- Mascot Pill Badge -->
+<div class="flex items-center space-x-2.5">
+<div class="w-11 h-11 rounded-2xl p-0.5 bg-white/[0.07] border border-white/10 backdrop-blur-xl overflow-hidden shadow-[inset_0_1px_3px_rgba(255,255,255,0.15),0_10px_24px_rgba(0,0,0,0.6)] flex items-center justify-center relative"><img alt="Cat Mascot" class="w-full h-full object-cover rounded-xl" src="images/image_1.png"><div class="absolute inset-0 rounded-2xl pointer-events-none border border-white/10"></div></div>
+<div>
+<div class="flex items-center gap-1.5">
+<span class="font-accent text-[15px] font-extrabold tracking-tight text-white uppercase">CatCards</span>
+</div>
+<p class="text-[11px] text-white/40 font-medium"><span class="font-semibold text-white/80">@alexander</span> • Ур. <span class="stat-num font-semibold text-white/90">3</span></p>
+</div>
+</div>
+<!-- Quick Top Actions -->
+<div class="flex items-center space-x-1.5">
+<button class="press-bounce pill-blur-btn px-2.5 py-1.2 rounded-full flex items-center space-x-1 text-[11px] text-white/70 hover:text-white" title="Импорт .csv">
+<span class="material-symbols-outlined text-[14px] text-[#ffb4a2]">upload_file</span>
+<span>.csv</span>
+</button>
+<button class="press-bounce pill-blur-btn w-7 h-7 rounded-full flex items-center justify-center text-white/70 hover:text-white" title="Синхронизация">
+<span class="material-symbols-outlined text-[15px]">cloud</span>
+</button>
+</div>
+</div>
+<!-- 3-Column Minimal Numeric Counters (Direct reference to 35 Memories / 230 Connections / 05 Dimensions with visible slashed zero) -->
+<div class="grid grid-cols-3 p-3.5 rounded-3xl text-center backdrop-blur-2xl bg-white/[0.03] border border-white/[0.07] shadow-[inset_0_1px_3px_rgba(255,255,255,0.12),inset_0_-1px_3px_rgba(0,0,0,0.3),0_16px_36px_-8px_rgba(0,0,0,0.65)] relative overflow-hidden"><div class="absolute -top-10 inset-x-0 h-16 bg-gradient-to-b from-white/[0.06] to-transparent pointer-events-none"></div><div class="relative z-10 flex flex-col items-center justify-center"><div class="stat-num text-[26px] font-bold text-white tracking-tight leading-tight drop-shadow-sm" style="font-family: &#34;JetBrains Mono&#34;, monospace;">35</div><div class="text-[11px] font-normal text-white/50 tracking-wide mt-1">Выучено</div></div><div class="relative z-10 border-x border-white/[0.08] flex flex-col items-center justify-center"><div class="stat-num text-[26px] font-bold text-white tracking-tight leading-tight drop-shadow-sm" style="font-family: &#34;JetBrains Mono&#34;, monospace;">230</div><div class="text-[11px] font-normal text-white/50 tracking-wide mt-1">Connections</div></div><div class="relative z-10 flex flex-col items-center justify-center"><div class="stat-num text-[26px] font-bold text-white tracking-tight leading-tight drop-shadow-sm" style="font-family: &#34;JetBrains Mono&#34;, monospace;">05</div><div class="text-[11px] font-normal text-white/50 tracking-wide mt-1">Dimensions</div></div></div>
+<!-- Language Direction Minimal Segmented Pill -->
+<div class="pt-0.5 flex justify-center">
+<button class="press-bounce px-5 py-2 rounded-full flex items-center space-x-3 text-xs backdrop-blur-2xl bg-white/[0.05] border border-white/10 shadow-[inset_0_1px_2.5px_rgba(255,255,255,0.16),inset_0_-1px_2px_rgba(0,0,0,0.3),0_10px_24px_-4px_rgba(0,0,0,0.55)] hover:border-white/20 transition-all" id="langDirectionBtn" onclick="(function(){ var d = window.__langDir === &#39;en-ru&#39; ? &#39;ru-en&#39; : &#39;en-ru&#39;; window.__langDir = d; var sL = document.getElementById(&#39;sourceLang&#39;); var tL = document.getElementById(&#39;targetLang&#39;); var sD = document.getElementById(&#39;sourceDot&#39;); var tD = document.getElementById(&#39;targetDot&#39;); var ico = document.getElementById(&#39;directionIcon&#39;); if(d === &#39;ru-en&#39;) { sL.className = &#39;font-semibold text-white/95 flex items-center gap-1.5 drop-shadow-sm&#39;; tL.className = &#39;font-semibold text-white/50 flex items-center gap-1.5&#39;; sD.className = &#39;w-1.5 h-1.5 rounded-full bg-[#ffb4a2]&#39;; tD.className = &#39;w-1.5 h-1.5 rounded-full bg-transparent&#39;; ico.style.transform = &#39;rotate(0deg)&#39;; } else { sL.className = &#39;font-semibold text-white/50 flex items-center gap-1.5&#39;; tL.className = &#39;font-semibold text-white/95 flex items-center gap-1.5 drop-shadow-sm&#39;; sD.className = &#39;w-1.5 h-1.5 rounded-full bg-transparent&#39;; tD.className = &#39;w-1.5 h-1.5 rounded-full bg-[#ffb4a2]&#39;; ico.style.transform = &#39;rotate(180deg)&#39;; } })()"><span class="font-semibold text-white/95 flex items-center gap-1.5 drop-shadow-sm" id="sourceLang"><span class="w-1.5 h-1.5 rounded-full bg-[#ffb4a2]" id="sourceDot"></span> Рус</span><div class="w-6 h-6 rounded-full bg-white/[0.07] border border-white/10 flex items-center justify-center text-white/80 shadow-inner"><img id="directionIcon" src="images/image_2.png" alt="Смена языка" class="w-3.5 h-3.5 object-contain invert brightness-200 transition-transform duration-300" style="transform: rotate(0deg);"></div><span class="font-semibold text-white/50 flex items-center gap-1.5" id="targetLang">Англ <span class="w-1.5 h-1.5 rounded-full bg-transparent" id="targetDot"></span></span></button>
+</div>
+</header>
+<!-- Decks List Section -->
+<section class="space-y-3 pt-1" data-purpose="flashcard-decks-list">
+<div class="flex items-center justify-between text-xs px-1"><span class="font-accent text-[13px] font-bold text-white tracking-tight uppercase">Ваши колоды</span>
+<span class="text-[11px] font-medium text-white/40 tracking-wide">3 набора</span></div>
+<!-- Deck Card 1: IT & Tech (Active) -->
+<div class="press-bounce p-5 rounded-3xl cursor-pointer backdrop-blur-2xl bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-[#12141d]/80 border border-white/10 shadow-[inset_0_1.5px_3px_rgba(255,255,255,0.14),inset_0_-1px_3px_rgba(0,0,0,0.4),0_18px_40px_-8px_rgba(0,0,0,0.7)] hover:border-white/20 transition-all duration-300 relative group overflow-hidden" onclick="openStudyModal(&#39;IT &amp; Tech Vocabulary&#39;, 44, 32, 4, 75)"><div class="absolute -top-12 inset-x-0 h-24 bg-gradient-to-b from-[#ff7a59]/15 via-transparent to-transparent pointer-events-none blur-sm"></div><div class="relative z-10"><div class="flex items-center justify-between mb-2"><div class="flex items-center space-x-2.5"><span class="w-2.5 h-2.5 rounded-full bg-primary-container shadow-[0_0_12px_#ff7a59]"></span><h3 class="font-accent text-[14px] font-bold text-white group-hover:text-primary-fixed transition">IT &amp; Tech Vocabulary</h3></div><span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-md bg-white/[0.07] text-white/80 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.1)]"><span class="stat-mono font-semibold text-white text-[12px]">44</span> <span class="text-[10px] font-medium text-white/70">слов</span></span></div><p class="text-[12px] text-white/50 mb-3.5 font-normal">Frontend, Architecture &amp; Cloud</p><div class="w-full bg-black/40 rounded-full h-1.5 p-0.5 overflow-hidden mb-3 border border-white/5"><div class="bg-gradient-to-r from-primary-container via-primary to-primary-fixed h-full rounded-full w-3/4 shadow-[0_0_10px_rgba(255,122,89,0.5)]"></div></div><div class="flex items-center justify-between text-[11px] text-white/60 font-medium"><span>✓ <span class="stat-mono font-medium text-white/80">32</span> верно • <span class="stat-mono font-medium text-white/80"><span class="slashed-zero">0</span>4</span> ошибки</span></div></div></div>
+<!-- Deck Card 2: Everyday Idioms -->
+<div class="press-bounce p-5 rounded-3xl cursor-pointer backdrop-blur-2xl bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-[#12141d]/80 border border-white/10 shadow-[inset_0_1.5px_3px_rgba(255,255,255,0.14),inset_0_-1px_3px_rgba(0,0,0,0.4),0_18px_40px_-8px_rgba(0,0,0,0.7)] hover:border-white/20 transition-all duration-300 relative group overflow-hidden" onclick="openStudyModal(&#39;Everyday Idioms&#39;, 60, 24, 6, 40)"><div class="absolute -top-12 inset-x-0 h-24 bg-gradient-to-b from-tertiary/15 via-transparent to-transparent pointer-events-none blur-sm"></div><div class="relative z-10"><div class="flex items-center justify-between mb-2"><div class="flex items-center space-x-2.5"><span class="w-2.5 h-2.5 rounded-full bg-tertiary shadow-[0_0_12px_#d0bcff]"></span><h3 class="font-accent text-[14px] font-bold text-white group-hover:text-tertiary-fixed transition">Everyday Idioms</h3></div><span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-md bg-white/[0.07] text-white/80 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.1)]"><span class="stat-mono font-semibold text-white text-[12px]">6<span class="slashed-zero">0</span></span> <span class="text-[10px] font-medium text-white/70">слов</span></span></div><p class="text-[12px] text-white/50 mb-3.5 font-normal">Разговорные выражения и сленг</p><div class="w-full bg-black/40 rounded-full h-1.5 p-0.5 overflow-hidden mb-3 border border-white/5"><div class="bg-gradient-to-r from-tertiary to-tertiary-fixed h-full rounded-full w-[40%] shadow-[0_0_10px_rgba(208,188,255,0.5)]"></div></div><div class="flex items-center justify-between text-[11px] text-white/60 font-medium"><span>✓ <span class="stat-mono font-medium text-white/80">24</span> верно • <span class="stat-mono font-medium text-white/80"><span class="slashed-zero">0</span>6</span> ошибок</span></div></div></div>
+<!-- Deck Card 3: Travel & Airport -->
+<div class="press-bounce p-5 rounded-3xl cursor-pointer backdrop-blur-2xl bg-gradient-to-b from-white/[0.07] via-white/[0.02] to-[#12141d]/80 border border-white/10 shadow-[inset_0_1.5px_3px_rgba(255,255,255,0.14),inset_0_-1px_3px_rgba(0,0,0,0.4),0_18px_40px_-8px_rgba(0,0,0,0.7)] hover:border-white/20 transition-all duration-300 relative group overflow-hidden" onclick="openStudyModal(&#39;Travel &amp; Airport&#39;, 35, 0, 0, 0)"><div class="absolute -top-12 inset-x-0 h-24 bg-gradient-to-b from-secondary/15 via-transparent to-transparent pointer-events-none blur-sm"></div><div class="relative z-10"><div class="flex items-center justify-between mb-2"><div class="flex items-center space-x-2.5"><span class="w-2.5 h-2.5 rounded-full bg-secondary shadow-[0_0_12px_#ffc640]"></span><h3 class="font-accent text-[14px] font-bold text-white group-hover:text-secondary-fixed transition">Travel &amp; Airport</h3></div><span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full backdrop-blur-md bg-white/[0.07] text-white/80 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.1)]"><span class="stat-mono font-semibold text-white text-[12px]">35</span> <span class="text-[10px] font-medium text-white/70">слов</span></span></div><p class="text-[12px] text-white/50 mb-3.5 font-normal">Для поездок, отелей и перелетов</p><div class="w-full bg-black/40 rounded-full h-1.5 p-0.5 overflow-hidden mb-3 border border-white/5"><div class="bg-gradient-to-r from-secondary-container to-secondary h-full rounded-full w-[10%] shadow-[0_0_10px_rgba(255,198,64,0.5)]"></div></div><div class="flex items-center justify-between text-[11px] text-white/60 font-medium"><span class="text-secondary font-semibold">Новая колода</span></div></div></div>
+</section>
+<!-- Bottom Hint Text -->
+<div class="text-center pt-2 pb-1">
+<p class="text-[11px] text-white/30 tracking-tight"><br></p>
+</div>
+</main>
+<!-- BEGIN: Floating Bottom Navigation (Exact harmony with Image 15 bottom capsule bar) -->
+<footer class="absolute bottom-5 inset-x-4 z-40 flex items-center justify-center pointer-events-auto" data-purpose="footer-navigation"><div class="w-full flex items-center justify-between gap-3"><div class="flex-1 backdrop-blur-2xl bg-[#12141d]/85 rounded-full p-1.5 px-3 border border-white/10 shadow-[inset_0_1.5px_3px_rgba(255,255,255,0.14),inset_0_-1px_3px_rgba(0,0,0,0.5),0_20px_48px_-8px_rgba(0,0,0,0.9)] relative"><nav class="flex items-center justify-around space-x-1"><button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/50 hover:text-white transition-colors duration-200 group" title="Профиль"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">person</span><span class="text-[10px] font-medium tracking-tight mt-0.5 text-white/50 group-hover:text-white">Профиль</span></button><button class="press-bounce flex flex-col items-center justify-center py-1 px-4 text-primary relative group" title="Колоды"><div class="absolute inset-0 rounded-full bg-gradient-to-r from-[#ff3b82]/25 to-[#fb7185]/20 blur-md pointer-events-none -z-10"></div><div class="relative flex items-center justify-center"><span class="material-symbols-outlined text-[20px] text-[#ffafd4] drop-shadow-[0_0_10px_rgba(255,92,147,0.7)] relative z-10">view_carousel</span></div><span class="text-[10px] font-bold text-[#ffafd4] mt-0.5 tracking-tight drop-shadow-[0_0_8px_rgba(255,92,147,0.4)]">Колоды</span></button><button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/50 hover:text-white transition-colors duration-200 group" title="Настройки"><span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">settings</span><span class="text-[10px] font-medium tracking-tight mt-0.5 text-white/50 group-hover:text-white">Настройки</span></button></nav></div><button class="press-bounce w-[54px] h-[54px] rounded-full flex items-center justify-center backdrop-blur-2xl bg-[#12141d]/85 hover:border-white/20 border border-white/10 text-white/70 hover:text-white shadow-[inset_0_1.5px_3px_rgba(255,255,255,0.14),inset_0_-1px_3px_rgba(0,0,0,0.5),0_20px_48px_-8px_rgba(0,0,0,0.9)] transition-all duration-200 flex-shrink-0 relative group" title="Чат"><div class="absolute inset-0 rounded-full bg-white/[0.04] group-hover:bg-white/[0.08] transition-colors pointer-events-none"></div><span class="material-symbols-outlined text-[22px] text-white/70 group-hover:text-white transition-transform duration-200 group-hover:scale-105 relative z-10">chat_bubble</span></button></div></footer>
+<!-- END: Floating Bottom Navigation -->
+<!-- BEGIN: Active Study Mode Modal (Stacked card aesthetic) -->
+<div class="fixed inset-0 z-50 items-center justify-center p-5 bg-black/80 backdrop-blur-xl transition-all duration-300 hidden" data-purpose="study-mode-dialog-overlay" id="studyModalBackdrop">
+<!-- Container with Card Stack Depth Effect underneath -->
+<div class="relative w-full max-w-[340px]">
+<!-- Multi-layered physical cards behind -->
+<div class="absolute inset-x-3 -bottom-2 h-12 rounded-[28px] bg-[#151824] border border-white/[0.04] -z-10 shadow-lg opacity-80"></div>
+<div class="absolute inset-x-6 -bottom-4 h-12 rounded-[28px] bg-[#0f111a] border border-white/[0.02] -z-20 shadow-2xl opacity-60"></div>
+<!-- Foreground Physical Card Modal -->
+<section class="backdrop-blur-2xl bg-gradient-to-b from-white/[0.08] via-[#151824]/92 to-[#0c0e16]/95 rounded-[36px] p-6 text-white border-white/10 relative overflow-hidden shadow-[inset_0_2px_4px_rgba(255,255,255,0.18),inset_0_-2px_4px_rgba(0,0,0,0.6),0_28px_64px_-10px_rgba(0,0,0,0.9)]" data-purpose="study-mode-content" style="background-image: linear-gradient(rgba(9, 10, 16, 0.98) 0%, rgba(18, 20, 30, 0.82) 20%, rgba(12, 14, 22, 0.94) 65%, rgba(9, 10, 16, 0.99) 90%, rgb(9, 10, 16) 100%), url(&#39;images/image_3.png&#39;); background-size: cover; background-position: center center; background-repeat: no-repeat; border-top-width: medium; border-top-style: none; border-top-color: currentcolor; border-bottom-width: medium; border-bottom-style: none; border-bottom-color: currentcolor; box-shadow: rgb(9, 10, 16) 0px 30px 60px 10px;"><div class="absolute -top-2 inset-x-0 h-24 bg-gradient-to-b from-[#090a10] via-[#090a10]/80 to-transparent pointer-events-none z-0"></div><div class="absolute -top-14 inset-x-0 h-32 bg-gradient-to-b from-[#ff7a59]/15 via-transparent to-transparent pointer-events-none blur-sm"></div><div class="flex items-center justify-between mb-4 relative z-10"><div class="inline-flex items-center space-x-2 px-3 py-1.5 rounded-full bg-white/[0.06] border border-white/10 backdrop-blur-xl shadow-[inset_0_1px_2px_rgba(255,255,255,0.14)]"><div class="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center border border-white/10"><img alt="Cat" class="w-full h-full object-cover" src="images/image_1.png"></div><span class="text-[11px] font-semibold text-white/90" id="modalDeckBadge"><span class="stat-mono font-medium">44</span> карточки</span></div></div><div class="mb-5 relative z-10"><h3 class="font-accent text-[18px] font-extrabold tracking-tight text-white leading-snug drop-shadow-sm" id="modalDeckTitle">IT &amp; Tech Vocabulary</h3></div><div class="p-1 rounded-full bg-black/50 border border-white/10 backdrop-blur-xl flex items-center mb-4 relative z-10 shadow-inner" data-purpose="mode-segmented-tabs"><button class="press-bounce flex-1 py-1.5 px-2 rounded-full text-xs font-semibold flex items-center justify-center space-x-1 transition-all duration-200 bg-white text-[#090a10] shadow-sm" id="tab-swipes" onclick="selectStudyMode(&#39;swipes&#39;)"><span class="material-symbols-outlined text-[14px]" id="icon-swipes-check">check</span><span>Свайпы</span></button><button class="press-bounce flex-1 py-1.5 px-2 rounded-full text-xs font-semibold text-white/60 hover:text-white flex items-center justify-center space-x-1 transition-all duration-200" id="tab-tiles" onclick="selectStudyMode(&#39;tiles&#39;)"><span class="material-symbols-outlined text-[14px] hidden" id="icon-tiles-check">check</span><span>Плиточки</span></button><button class="press-bounce flex-1 py-1.5 px-2 rounded-full text-xs font-semibold text-white/60 hover:text-white flex items-center justify-center space-x-1 transition-all duration-200" id="tab-input" onclick="selectStudyMode(&#39;input&#39;)"><span class="material-symbols-outlined text-[14px] hidden" id="icon-input-check">check</span><span>Ввод</span></button></div><div class="rounded-2xl bg-white/[0.04] p-3 mb-5 border border-white/[0.08] backdrop-blur-md text-[11px] leading-relaxed text-white/75 min-h-[46px] flex items-center transition-opacity duration-200 shadow-[inset_0_1px_2px_rgba(255,255,255,0.08)] relative z-10" id="modeDescriptionBox" style="opacity: 1;">Классический режим свайпов: изучайте карточку, переворачивайте и оценивайте уровень знания.</div><div class="flex items-center justify-center space-x-3 mb-5 relative z-10"><button class="press-bounce rounded-full flex items-center justify-center border border-white/20 transition hover:brightness-110" onclick="startSession()" style="width: 76px; height: 46px; background: linear-gradient(135deg, rgb(255, 59, 130) 0%, rgb(244, 63, 94) 50%, rgb(251, 113, 133) 100%); box-shadow: rgba(255, 60, 130, 0.45) 0px 4px 20px, rgba(255, 255, 255, 0.4) 0px 1px 2px inset; color: rgb(255, 255, 255);" title="Быстрый старт"><span class="material-symbols-outlined text-[26px] font-bold drop-shadow-sm">play_arrow</span></button></div><div class="space-y-2 relative z-10"><button class="font-accent press-bounce w-full py-3 px-4 rounded-full bg-gradient-to-r from-primary-fixed via-primary to-primary-container hover:opacity-95 text-[#3c0700] font-extrabold text-[11px] uppercase tracking-wider shadow-[0_4px_20px_rgba(255,122,89,0.35),inset_0_1px_2px_rgba(255,255,255,0.25)] border border-white/15 transition" onclick="startSession()" style="background: linear-gradient(135deg, rgb(255, 59, 130) 0%, rgb(244, 63, 94) 50%, rgb(251, 113, 133) 100%); color: rgb(255, 255, 255); text-shadow: rgba(0, 0, 0, 0.3) 0px 1px 2px; box-shadow: rgba(255, 60, 130, 0.45) 0px 4px 20px, rgba(255, 255, 255, 0.4) 0px 1px 2px inset;">Всю колоду с начала</button><button class="press-bounce w-full py-2.5 px-4 rounded-full bg-white/[0.06] hover:bg-white/10 text-white/90 font-medium text-xs border border-white/10 backdrop-blur-xl transition flex items-center justify-center gap-1.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.1)]" onclick="startMistakesOnly()"><span>Учить только ошибки</span><span class="stat-mono px-1.5 py-0.2 rounded-full bg-primary/20 text-[11px] text-primary font-semibold border border-primary/20"><span class="slashed-zero">0</span>4</span></button><button class="press-bounce w-full py-1.5 text-center text-xs font-medium text-white/50 hover:text-white/80 transition" onclick="closeStudyModal()">Отмена</button></div><div class="absolute -bottom-2 inset-x-0 h-24 bg-gradient-to-t from-[#090a10] via-[#090a10]/80 to-transparent pointer-events-none z-0"></div></section>
+</div>
+</div>
+<!-- END: Active Study Mode Modal -->
+</div>
+<!-- Interactive JavaScript Logic -->
+<script>
+    let currentMode = 'swipes';
+    let currentLangDirection = 'ru-en';
+
+    const modeDescriptions = {
+      swipes: 'Классический режим свайпов: изучайте карточку, переворачивайте и оценивайте уровень знания.',
+      tiles: 'Плиточки (Match Game): находите правильные пары терминов и переводов на скорость.',
+      input: 'Режим ручного ввода: тренируйте правописание и активную память, вводя перевод вручную.'
+    };
+
+    function selectStudyMode(mode) {
+      currentMode = mode;
+      const tabs = ['swipes', 'tiles', 'input'];
+
+      tabs.forEach(tab => {
+        const tabEl = document.getElementById(`tab-${tab}`);
+        const checkIcon = document.getElementById(`icon-${tab}-check`);
+
+        if (tab === mode) {
+          tabEl.className = 'press-bounce flex-1 py-1.5 px-2 rounded-full text-xs font-semibold flex items-center justify-center space-x-1 transition-all duration-200 bg-white text-[#090a10] shadow-sm';
+          checkIcon.classList.remove('hidden');
+        } else {
+          tabEl.className = 'press-bounce flex-1 py-1.5 px-2 rounded-full text-xs font-semibold text-white/60 hover:text-white flex items-center justify-center space-x-1 transition-all duration-200';
+          checkIcon.classList.add('hidden');
+        }
+      });
+
+      const descEl = document.getElementById('modeDescriptionBox');
+      descEl.style.opacity = '0';
+      setTimeout(() => {
+        descEl.innerText = modeDescriptions[mode] || '';
+        descEl.style.opacity = '1';
+      }, 120);
+    }
+
+    function formatNumberWithSlashedZero(num) {
+      const str = String(num);
+      return str.replace(/0/g, '<span class="slashed-zero">0</span>');
+    }
+
+    function openStudyModal(deckName, cardCount, correctCount, mistakesCount, percent) {
+      document.getElementById('modalDeckTitle').innerText = deckName;
+      document.getElementById('modalDeckBadge').innerHTML = `<span class="stat-mono font-medium">${formatNumberWithSlashedZero(cardCount)}</span> карточки`;
+      
+      const modal = document.getElementById('studyModalBackdrop');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeStudyModal() {
+      const modal = document.getElementById('studyModalBackdrop');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function toggleLanguageDirection() {
+      const source = document.getElementById('sourceLang');
+      const target = document.getElementById('targetLang');
+      const arrowIcon = document.getElementById('directionIcon');
+
+      if (currentLangDirection === 'ru-en') {
+        currentLangDirection = 'en-ru';
+        source.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-white/30"></span> Англ';
+        target.innerHTML = 'Рус <span class="w-1.5 h-1.5 rounded-full bg-[#ffb4a2]"></span>';
+        arrowIcon.style.transform = 'rotate(180deg)';
+      } else {
+        currentLangDirection = 'ru-en';
+        source.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-[#ffb4a2]"></span> Рус';
+        target.innerHTML = 'Англ <span class="w-1.5 h-1.5 rounded-full bg-white/30"></span>';
+        arrowIcon.style.transform = 'rotate(0deg)';
+      }
+    }
+
+    function startSession() {
+      alert(`Запуск режима: "${currentMode.toUpperCase()}"!`);
+      closeStudyModal();
+    }
+
+    function startMistakesOnly() {
+      alert('Запуск тренировки ошибочных карточек!');
+      closeStudyModal();
+    }
+  </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</body></html>
