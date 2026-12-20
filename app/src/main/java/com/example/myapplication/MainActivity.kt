@@ -1091,6 +1091,40 @@ private fun AuthScreen(
             Text(if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
         }
 
+        val coroutineScope = rememberCoroutineScope()
+        val googleAuthManager = remember { GoogleAuthManager(context) }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        GlassOutlinedButton(
+            enabled = !busy,
+            onClick = {
+                busy = true
+                error = null
+                coroutineScope.launch {
+                    try {
+                        val googleUserData = googleAuthManager.signIn(context)
+                        if (googleUserData != null) {
+                            val uid = googleAuthManager.firebaseAuthWithGoogle(googleUserData.idToken)
+                            val email = googleUserData.email
+                            val displayName = googleUserData.displayName ?: email.substringBefore("@")
+                            onAuthenticated(uid, email, displayName, isSignUp)
+                        } else {
+                            busy = false
+                        }
+                    } catch (e: Exception) {
+                        busy = false
+                        if (e !is GetCredentialCancellationException) {
+                            error = "Ошибка входа через Google: ${e.message}"
+                        }
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Войти через Google")
+        }
+
         if (!isSignUp) {
             TextButton(onClick = { resetMessage = null; showResetDialog = true }) {
                 Text("Забыли пароль?")
@@ -2165,6 +2199,29 @@ fun SettingsScreen(
                                     TextButton(onClick = { showPasswordDialog = false }) { Text("Отмена") }
                                 }
                             )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        val coroutineScope = rememberCoroutineScope()
+                        val googleAuthManager = remember { GoogleAuthManager(context) }
+                        GlassOutlinedButton(
+                            onClick = {
+                                coroutineScope.launch {
+                                    googleAuthManager.signOut(context)
+                                    prefs.edit().clear().apply()
+                                    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+                                    context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+                                    Toast.makeText(context, "Вы вышли из аккаунта", Toast.LENGTH_SHORT).show()
+                                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
+                                    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                    context.startActivity(intent)
+                                    Runtime.getRuntime().exit(0)
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Выйти из аккаунта")
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
