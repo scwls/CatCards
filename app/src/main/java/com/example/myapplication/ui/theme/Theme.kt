@@ -61,30 +61,30 @@ private val PinkColorScheme = lightColorScheme(
 )
 
 private val BlueColorScheme = DarkColorScheme.copy(
-    primary = Color(0xFF92D6FF),
-    onPrimary = Color(0xFF041B38),
-    primaryContainer = Color(0xFF164C88),
-    secondary = Color(0xFFBAB7FF),
-    onSecondary = Color(0xFF13183F),
-    secondaryContainer = Color(0xFF313979),
-    tertiary = Color(0xFF5BEACB),
-    background = Color(0xFF030B1D),
-    surface = Color(0xFF0B1C39),
-    surfaceVariant = Color(0xFF193860),
-    onSurfaceVariant = Color(0xFFC1D5F1),
-    surfaceContainerLowest = Color(0xFF040D24),
-    surfaceContainerLow = Color(0xFF0B1C39),
-    surfaceContainer = Color(0xFF102749),
-    surfaceContainerHigh = Color(0xFF16315A),
-    surfaceContainerHighest = Color(0xFF214173),
-    surfaceTint = Color(0xFF92D6FF),
-    outline = Color(0xFF86A5D3),
-    outlineVariant = Color(0xFF3A5880)
+    primary = Color(0xFF91B6DB),
+    onPrimary = Color(0xFF0C1722),
+    primaryContainer = Color(0xFF2B4868),
+    secondary = Color(0xFFA6B1C5),
+    onSecondary = Color(0xFF151C28),
+    secondaryContainer = Color(0xFF343F50),
+    tertiary = Color(0xFF76CDBB),
+    background = Color(0xFF070B11),
+    surface = Color(0xFF101A28),
+    surfaceVariant = Color(0xFF1D3045),
+    onSurfaceVariant = Color(0xFFB5C2D0),
+    surfaceContainerLowest = Color(0xFF090E15),
+    surfaceContainerLow = Color(0xFF101A28),
+    surfaceContainer = Color(0xFF142338),
+    surfaceContainerHigh = Color(0xFF1B2D43),
+    surfaceContainerHighest = Color(0xFF263D56),
+    surfaceTint = Color(0xFF91B6DB),
+    outline = Color(0xFF8093A7),
+    outlineVariant = Color(0xFF38495C)
 )
 
 enum class AppTheme(val title: String, val glow: Color) {
     OBSIDIAN("Обсидиан", Color(0xFF942755)),
-    BLUE("Синяя", Color(0xFF165EE7)),
+    BLUE("Синяя", Color(0xFF305580)),
     PINK("Розовая", Color(0xFFFF8EC3));
 
     companion object {

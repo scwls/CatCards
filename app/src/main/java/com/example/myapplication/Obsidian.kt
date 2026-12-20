@@ -8,6 +8,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.stateDescription
 import com.example.myapplication.ui.theme.AppTheme
 import com.example.myapplication.ui.theme.LocalAppTheme
 import androidx.compose.foundation.layout.*
@@ -20,6 +21,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.geometry.RoundRect
@@ -166,7 +171,11 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
                 val active = tab == page
                 val tint = if (active) c.primary else c.onSurfaceVariant
                 Column(Modifier.weight(1f).clip(CircleShape)
-                    .then(if (active) Modifier.crystal(CircleShape, c.primary, c.primary.copy(.13f)) else Modifier)
+                    .then(when {
+                        active && page == MainTab.PROFILE -> Modifier.profileSelection()
+                        active -> Modifier.crystal(CircleShape, c.primary, c.primary.copy(.13f))
+                        else -> Modifier
+                    })
                     .clickable { select(page) }.padding(vertical = 6.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     GlassIcon(icon, null, Modifier.size(23.dp), tint)
@@ -185,6 +194,42 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
 @Composable
 internal fun Brand() {
     Image(painterResource(R.drawable.catcards), null, Modifier.size(46.dp).glass(16).padding(3.dp).clip(RoundedCornerShape(13.dp)))
+}
+
+@Composable
+internal fun DirectionSwitch(originalSelected: Boolean, onSwitch: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val dot = when (LocalAppTheme.current) {
+        AppTheme.OBSIDIAN -> Color(0xFFFFB4A2)
+        else -> c.primary
+    }
+    val ink = c.onSurface
+    val rim = Brush.verticalGradient(listOf(ink.copy(.20f), ink.copy(.07f), ink.copy(.12f)))
+    Row(
+        Modifier.minimumInteractiveComponentSize().clip(CircleShape)
+            .background(Brush.verticalGradient(0f to ink.copy(.13f), .13f to ink.copy(.055f), 1f to ink.copy(.045f)))
+            .border(1.dp, rim, CircleShape)
+            .semantics { stateDescription = if (originalSelected) "Оригинал" else "Перевод" }
+            .clickable(role = Role.Button, onClickLabel = "Сменить направление", onClick = onSwitch)
+            .padding(horizontal = 12.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Box(Modifier.size(5.dp).background(if (originalSelected) dot else Color.Transparent, CircleShape))
+            Text("Оригинал", color = ink.copy(if (originalSelected) 1f else .55f),
+                fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
+        }
+        Box(Modifier.size(22.dp).background(ink.copy(.075f), CircleShape)
+            .border(1.dp, ink.copy(.12f), CircleShape), contentAlignment = Alignment.Center) {
+            Icon(Icons.Default.SwapHoriz, null, Modifier.size(16.dp), tint = ink)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("Перевод", color = ink.copy(if (originalSelected) .55f else 1f),
+                fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
+            Box(Modifier.size(5.dp).background(if (originalSelected) Color.Transparent else dot, CircleShape))
+        }
+    }
 }
 
 @Composable
@@ -232,26 +277,79 @@ internal fun StudyHeader(mode: String, scores: List<Int>, xp: Int, back: () -> U
     }
 }
 
+private fun deckCount(n: Int, one: String, few: String, many: String): String = when {
+    n % 100 in 11..14 -> many
+    n % 10 == 1 -> one
+    n % 10 in 2..4 -> few
+    else -> many
+}
+
 @Composable
-internal fun DeckSummary(block: FlashcardBlock, correct: Int, wrong: Int) {
+internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    val accent = listOf(c.primary, c.secondary, c.tertiary)[block.name.hashCode().mod(3)]
-    Column(Modifier.fillMaxWidth().lens(accent = accent).padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    val light = LocalAppTheme.current == AppTheme.PINK
+    val accent = when (index % 3) {
+        0 -> if (LocalAppTheme.current == AppTheme.BLUE) c.primary else Color(0xFFEB8ABA)
+        1 -> Color(0xFF99D683)
+        else -> Color(0xFFEBB8CE)
+    }
+    val shape = RoundedCornerShape(24.dp)
+    val wordCount = block.cards.size
+    var correct = 0
+    var wrong = 0
+    for (card in block.cards) {
+        when (card.isKnown) {
+            true -> correct++
+            false -> wrong++
+            null -> Unit
+        }
+    }
+    val progress = correct.toFloat() / wordCount.coerceAtLeast(1)
+    val edge = Brush.verticalGradient(listOf(c.onSurface.copy(.18f), c.onSurface.copy(.08f), c.onSurface.copy(.13f)))
+    Column(
+        modifier.background(Brush.verticalGradient(listOf(
+            lerp(c.background, c.onSurface, if (light) .03f else .075f).copy(.80f),
+            c.background.copy(.76f), c.surface.copy(.92f)
+        )), shape).border(1.dp, edge, shape).padding(horizontal = 20.dp, vertical = 18.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(36.dp).glass(12, accent), contentAlignment = Alignment.Center) {
-                GlassIcon(Icons.Default.Layers, null, Modifier.size(21.dp), accent)
+            Box(Modifier.size(10.dp).drawWithCache {
+                val glow = Brush.radialGradient(listOf(accent.copy(.48f), accent.copy(0f)), Offset(size.width / 2, size.height / 2), 18.dp.toPx())
+                onDrawBehind {
+                    drawCircle(glow, 18.dp.toPx())
+                    drawCircle(accent)
+                }
+            })
+            Text(block.name, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp,
+                fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.background(c.onSurface.copy(.09f), CircleShape)
+                .border(1.dp, c.onSurface.copy(.10f), CircleShape)
+                .padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("$wordCount", fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold, lineHeight = 17.sp)
+                Text(" " + deckCount(wordCount, "слово", "слова", "слов"), fontSize = 11.sp,
+                    lineHeight = 17.sp, color = c.onSurface.copy(.8f))
             }
-            Text(block.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${block.cards.size} карт.", Modifier.glass(16).padding(horizontal = 10.dp, vertical = 3.dp),
-                fontSize = 11.sp, color = c.onSurfaceVariant)
         }
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(c.onSurface.copy(.09f))) {
-            Box(Modifier.fillMaxWidth(correct.toFloat() / block.cards.size.coerceAtLeast(1)).fillMaxHeight()
-                .clip(CircleShape).background(Brush.horizontalGradient(listOf(accent, c.primary))))
+        Spacer(Modifier.height(14.dp))
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
+            .background(Color.Black.copy(if (light) .09f else .46f))
+            .border(.5.dp, c.onSurface.copy(.05f), CircleShape).padding(2.dp)
+            .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }) {
+            if (correct > 0) {
+                Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(
+                    Brush.horizontalGradient(listOf(accent, lerp(accent, c.onSurface, .42f))), CircleShape))
+            }
         }
-        Text(if (correct + wrong == 0) "Новая колода" else "✓  Верно  $correct    •    Ошибки  $wrong",
-            color = if (correct + wrong == 0) accent else c.onSurfaceVariant, fontSize = 12.sp)
+        Spacer(Modifier.height(12.dp))
+        if (correct + wrong == 0) {
+            Text("Новая колода", color = if (light) c.primary else accent, fontSize = 12.sp,
+                lineHeight = 17.sp, fontWeight = FontWeight.Bold)
+        } else {
+            val errors = deckCount(wrong, "ошибка", "ошибки", "ошибок")
+            Text("✓ $correct верно • ${wrong.toString().padStart(2, '0')} $errors",
+                color = c.onSurface.copy(.76f), fontSize = 12.sp, lineHeight = 17.sp)
+        }
     }
 }
 
