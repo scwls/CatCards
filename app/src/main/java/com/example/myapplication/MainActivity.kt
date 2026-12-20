@@ -134,6 +134,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.activity.result.IntentSenderRequest
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
@@ -2329,42 +2330,75 @@ fun SettingsScreen(
 
                         Spacer(modifier = Modifier.height(8.dp))
                         
+                        var isDeletingAccount by remember { mutableStateOf(false) }
                         var showDeleteDialog by remember { mutableStateOf(false) }
-                        TextButton(onClick = { showDeleteDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Удалить аккаунт", color = MaterialTheme.colorScheme.error)
+                        TextButton(
+                            enabled = !isDeletingAccount,
+                            onClick = { showDeleteDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error)
                         }
                         if (showDeleteDialog) {
                             AlertDialog(
                                 modifier = Modifier.dialogGlass(),
                                 containerColor = Color.Transparent,
-                                textContentColor = MaterialTheme.colorScheme.onSurface,                                onDismissRequest = { showDeleteDialog = false },
+                                textContentColor = MaterialTheme.colorScheme.onSurface,
+                                onDismissRequest = { if (!isDeletingAccount) showDeleteDialog = false },
                                 title = { Text("Удалить аккаунт?") },
-                                text = { Text("Вы уверены? Это навсегда удалит ваши настройки и колоды из облака. Это действие невозможно отменить.") },
+                                text = { Text("Вы уверены? Это навсегда удалит ваш аккаунт, вы удалитесь из друзей у других пользователей, а все ваши локальные и облачные данные будут сотреты. Это действие невозможно отменить.") },
                                 confirmButton = {
-                                    TextButton(onClick = {
-                                        showDeleteDialog = false
-                                        val user = FirebaseAuth.getInstance().currentUser
-                                        if (user != null && currentNickname.isNotBlank()) {
-                                            FirebaseDatabase.getInstance().getReference("users/$currentNickname").removeValue()
-                                            user.delete().addOnCompleteListener { task ->
-                                                if (task.isSuccessful) {
-                                                    prefs.edit().clear().apply()
-                                                    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-                                                    context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
-                                                    Toast.makeText(context, "Аккаунт удален", Toast.LENGTH_SHORT).show()
-                                                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                                                    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
-                                                    context.startActivity(intent)
-                                                    Runtime.getRuntime().exit(0)
-                                                } else {
-                                                    Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
-                                                }
+                                    TextButton(
+                                        enabled = !isDeletingAccount,
+                                        onClick = {
+                                            isDeletingAccount = true
+                                            showDeleteDialog = false
+                                            val user = FirebaseAuth.getInstance().currentUser
+                                            val db = FirebaseDatabase.getInstance()
+
+                                            if (currentNickname.isNotBlank()) {
+                                                db.getReference("friends/$currentNickname").addListenerForSingleValueEvent(object : ValueEventListener {
+                                                    override fun onDataChange(snapshot: DataSnapshot) {
+                                                        val friendNicks = snapshot.children.mapNotNull { it.key }
+                                                        for (fNick in friendNicks) {
+                                                            db.getReference("friends/$fNick/$currentNickname").removeValue()
+                                                            db.getReference("friend_requests/$fNick/$currentNickname").removeValue()
+                                                        }
+
+                                                        db.getReference("users/$currentNickname").removeValue()
+                                                        db.getReference("friends/$currentNickname").removeValue()
+                                                        db.getReference("friend_requests/$currentNickname").removeValue()
+                                                        db.getReference("chat_inbox/$currentNickname").removeValue()
+                                                        db.getReference("notificationRequests/$currentNickname").removeValue()
+
+                                                        if (user != null) {
+                                                            user.delete().addOnCompleteListener { task ->
+                                                                if (task.isSuccessful) {
+                                                                    performFullLocalCleanupAndRedirect(context)
+                                                                } else {
+                                                                    isDeletingAccount = false
+                                                                    Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
+                                                                }
+                                                            }
+                                                        } else {
+                                                            performFullLocalCleanupAndRedirect(context)
+                                                        }
+                                                    }
+
+                                                    override fun onCancelled(error: DatabaseError) {
+                                                        isDeletingAccount = false
+                                                        Toast.makeText(context, "Ошибка базы данных: ${error.message}", Toast.LENGTH_SHORT).show()
+                                                    }
+                                                })
+                                            } else {
+                                                user?.delete()
+                                                performFullLocalCleanupAndRedirect(context)
                                             }
                                         }
-                                    }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                                    ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
                                 },
                                 dismissButton = {
-                                    TextButton(onClick = { showDeleteDialog = false }) { Text("Отмена") }
+                                    TextButton(enabled = !isDeletingAccount, onClick = { showDeleteDialog = false }) { Text("Отмена") }
                                 }
                             )
                         }
@@ -5195,5 +5229,40 @@ fun loadBlocksFromStorage(context: Context): List<FlashcardBlock>? {
     } catch (e: Exception) {
         e.printStackTrace()
         null
+    }
+}
+
+fun performFullLocalCleanupAndRedirect(context: Context) {
+    // 1. Очищаем все локальные SharedPreferences
+    context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+    context.getSharedPreferences("xp_today_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+    context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE).edit().clear().apply()
+
+    // 2. Удаляем все локальные файлы из внутренней памяти (файлы колод, истории чатов)
+    context.filesDir.listFiles()?.forEach { file ->
+        try {
+            file.delete()
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+    }
+
+    // 3. Сбрасываем сессию Credential Manager и Firebase, перенаправляем на AuthScreen
+    val googleAuthManager = GoogleAuthManager(context)
+    CoroutineScope(Dispatchers.Main).launch {
+        try {
+            googleAuthManager.signOut(context)
+        } catch (e: Exception) {
+            e.printStackTrace()
+        }
+
+        Toast.makeText(context, "Аккаунт успешно удален", Toast.LENGTH_SHORT).show()
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        context.startActivity(intent)
     }
 }
