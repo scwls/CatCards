@@ -5233,25 +5233,34 @@ fun loadBlocksFromStorage(context: Context): List<FlashcardBlock>? {
 }
 
 fun performFullLocalCleanupAndRedirect(context: Context) {
-    // 1. Очищаем все локальные SharedPreferences
-    context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
-    context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
-    context.getSharedPreferences("xp_today_prefs", Context.MODE_PRIVATE).edit().clear().apply()
-    context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE).edit().clear().apply()
+    val driveBackupManager = GoogleDriveBackupManager(context)
+    val googleAuthManager = GoogleAuthManager(context)
 
-    // 2. Удаляем все локальные файлы из внутренней памяти (файлы колод, истории чатов)
-    context.filesDir.listFiles()?.forEach { file ->
+    CoroutineScope(Dispatchers.Main).launch {
+        // 1. Пытаемся удалить бэкап из Google Диска (appDataFolder)
         try {
-            file.delete()
+            driveBackupManager.deleteCloudBackupIfExists()
         } catch (e: Exception) {
             e.printStackTrace()
         }
-    }
 
-    // 3. Сбрасываем сессию Credential Manager и Firebase, перенаправляем на AuthScreen
-    val googleAuthManager = GoogleAuthManager(context)
-    CoroutineScope(Dispatchers.Main).launch {
+        // 2. Очищаем все локальные SharedPreferences
+        context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("xp_today_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+        context.getSharedPreferences("user_preferences", Context.MODE_PRIVATE).edit().clear().apply()
+
+        // 3. Удаляем все локальные файлы из внутренней памяти (файлы колод, истории чатов)
+        context.filesDir.listFiles()?.forEach { file ->
+            try {
+                file.delete()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+
+        // 4. Сбрасываем сессию Credential Manager и Firebase, перенаправляем на AuthScreen
         try {
             googleAuthManager.signOut(context)
         } catch (e: Exception) {
