@@ -191,6 +191,9 @@ import com.google.firebase.storage.StorageReference
 import com.google.firebase.functions.FirebaseFunctions
 import com.google.firebase.messaging.FirebaseMessaging
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.EmailAuthProvider
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.auth.AuthResult
 import java.nio.charset.StandardCharsets
 import android.util.Log
@@ -201,6 +204,8 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.key
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.core.app.Person
@@ -2332,79 +2337,135 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(8.dp))
                         
                         var isDeletingAccount by remember { mutableStateOf(false) }
-                        var showDeleteDialog by remember { mutableStateOf(false) }
+                        var showDeleteConfirmDialog by remember { mutableStateOf(false) }
+                        var showPasswordConfirmDialog by remember { mutableStateOf(false) }
+                        var deletePasswordInput by remember { mutableStateOf("") }
+                        var deletePasswordError by remember { mutableStateOf<String?>(null) }
+                        var showPasswordVisibility by remember { mutableStateOf(false) }
+
                         TextButton(
                             enabled = !isDeletingAccount,
-                            onClick = { showDeleteDialog = true },
+                            onClick = { showDeleteConfirmDialog = true },
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error)
                         }
-                        if (showDeleteDialog) {
+
+                        if (showDeleteConfirmDialog) {
                             AlertDialog(
                                 modifier = Modifier.dialogGlass(),
                                 containerColor = Color.Transparent,
                                 textContentColor = MaterialTheme.colorScheme.onSurface,
-                                onDismissRequest = { if (!isDeletingAccount) showDeleteDialog = false },
+                                onDismissRequest = { if (!isDeletingAccount) showDeleteConfirmDialog = false },
                                 title = { Text("Удалить аккаунт?") },
-                                text = { Text("Вы уверены? Это навсегда удалит ваш аккаунт, вы удалитесь из друзей у других пользователей, а все ваши локальные и облачные данные будут сотреты. Это действие невозможно отменить.") },
+                                text = { Text("Это действие навсегда удалит ваш аккаунт, друзей и все данные. Для подтверждения потребуется повторная авторизация.") },
                                 confirmButton = {
                                     TextButton(
                                         enabled = !isDeletingAccount,
                                         onClick = {
-                                            isDeletingAccount = true
-                                            showDeleteDialog = false
+                                            showDeleteConfirmDialog = false
                                             val user = FirebaseAuth.getInstance().currentUser
-                                            val db = FirebaseDatabase.getInstance()
+                                            val isGoogleUser = user?.providerData?.any { it.providerId == "google.com" } == true
 
-                                            if (currentNickname.isNotBlank()) {
-                                                db.getReference("friends/$currentNickname").addListenerForSingleValueEvent(object : ValueEventListener {
-                                                    override fun onDataChange(snapshot: DataSnapshot) {
-                                                        val friendNicks = snapshot.children.mapNotNull { it.key }
-                                                        for (fNick in friendNicks) {
-                                                            db.getReference("friends/$fNick/$currentNickname").removeValue()
-                                                            db.getReference("friend_requests/$fNick/$currentNickname").removeValue()
-                                                        }
-
-                                                        db.getReference("users/$currentNickname").removeValue()
-                                                        db.getReference("friends/$currentNickname").removeValue()
-                                                        db.getReference("friend_requests/$currentNickname").removeValue()
-                                                        db.getReference("chat_inbox/$currentNickname").removeValue()
-                                                        db.getReference("notificationRequests/$currentNickname").removeValue()
-
-                                                        val storage = FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
-                                                        deleteFirebaseStorageFolder(storage.reference.child("decks/$currentNickname")) {
-                                                            deleteFirebaseStorageFolder(storage.reference.child("error_reports/$currentNickname")) {
-                                                                if (user != null) {
-                                                                    user.delete().addOnCompleteListener { task ->
-                                                                        if (task.isSuccessful) {
-                                                                            performFullLocalCleanupAndRedirect(context)
-                                                                        } else {
-                                                                            isDeletingAccount = false
-                                                                            Toast.makeText(context, "Ошибка: вам нужно перезайти в аккаунт перед удалением", Toast.LENGTH_LONG).show()
-                                                                        }
-                                                                    }
+                                            if (isGoogleUser) {
+                                                isDeletingAccount = true
+                                                coroutineScope.launch {
+                                                    try {
+                                                        val googleUserData = googleAuthManager.signIn(context)
+                                                        if (googleUserData != null && user != null) {
+                                                            val credential = GoogleAuthProvider.getCredential(googleUserData.idToken, null)
+                                                            user.reauthenticate(credential).addOnCompleteListener { reauthTask ->
+                                                                if (reauthTask.isSuccessful) {
+                                                                    executeFullUserDeletion(context, currentNickname, user)
                                                                 } else {
-                                                                    performFullLocalCleanupAndRedirect(context)
+                                                                    isDeletingAccount = false
+                                                                    Toast.makeText(context, "Ошибка авторизации Google: ${reauthTask.exception?.message}", Toast.LENGTH_LONG).show()
                                                                 }
                                                             }
+                                                        } else {
+                                                            isDeletingAccount = false
+                                                        }
+                                                    } catch (e: Exception) {
+                                                        isDeletingAccount = false
+                                                        if (e !is GetCredentialCancellationException) {
+                                                            Toast.makeText(context, "Ошибка авторизации Google: ${e.message}", Toast.LENGTH_SHORT).show()
                                                         }
                                                     }
-
-                                                    override fun onCancelled(error: DatabaseError) {
-                                                        isDeletingAccount = false
-                                                        Toast.makeText(context, "Ошибка базы данных: ${error.message}", Toast.LENGTH_SHORT).show()
-                                                    }
-                                                })
+                                                }
                                             } else {
-                                                user?.delete()
-                                                performFullLocalCleanupAndRedirect(context)
+                                                deletePasswordInput = ""
+                                                deletePasswordError = null
+                                                showPasswordConfirmDialog = true
                                             }
                                         }
-                                    ) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                                    ) { Text("Продолжить", color = MaterialTheme.colorScheme.error) }
                                 },
                                 dismissButton = {
-                                    TextButton(enabled = !isDeletingAccount, onClick = { showDeleteDialog = false }) { Text("Отмена") }
+                                    TextButton(enabled = !isDeletingAccount, onClick = { showDeleteConfirmDialog = false }) { Text("Отмена") }
+                                }
+                            )
+                        }
+
+                        if (showPasswordConfirmDialog) {
+                            AlertDialog(
+                                modifier = Modifier.dialogGlass(),
+                                containerColor = Color.Transparent,
+                                textContentColor = MaterialTheme.colorScheme.onSurface,
+                                onDismissRequest = { if (!isDeletingAccount) showPasswordConfirmDialog = false },
+                                title = { Text("Подтверждение пароля") },
+                                text = {
+                                    Column {
+                                        Text("Введите ваш текущий пароль для подтверждения удаления аккаунта.")
+                                        OutlinedTextField(
+                                            colors = glassFieldColors(),
+                                            shape = RoundedCornerShape(20.dp),
+                                            value = deletePasswordInput,
+                                            onValueChange = { deletePasswordInput = it; deletePasswordError = null },
+                                            label = { Text("Текущий пароль") },
+                                            singleLine = true,
+                                            visualTransformation = if (showPasswordVisibility) VisualTransformation.None else PasswordVisualTransformation(),
+                                            trailingIcon = {
+                                                GlassIconButton(onClick = { showPasswordVisibility = !showPasswordVisibility }) {
+                                                    GlassIcon(
+                                                        imageVector = if (showPasswordVisibility) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                                        contentDescription = if (showPasswordVisibility) "Скрыть пароль" else "Показать пароль"
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
+                                        )
+                                        deletePasswordError?.let {
+                                            Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp))
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(
+                                        enabled = !isDeletingAccount && deletePasswordInput.isNotBlank(),
+                                        onClick = {
+                                            val user = FirebaseAuth.getInstance().currentUser
+                                            val email = user?.email ?: prefs.getString("email", "") ?: ""
+                                            if (user != null && email.isNotBlank()) {
+                                                isDeletingAccount = true
+                                                val credential = EmailAuthProvider.getCredential(email, deletePasswordInput)
+                                                user.reauthenticate(credential).addOnCompleteListener { task ->
+                                                    if (task.isSuccessful) {
+                                                        showPasswordConfirmDialog = false
+                                                        executeFullUserDeletion(context, currentNickname, user)
+                                                    } else {
+                                                        isDeletingAccount = false
+                                                        deletePasswordError = "Неверный пароль"
+                                                    }
+                                                }
+                                            } else {
+                                                showPasswordConfirmDialog = false
+                                                executeFullUserDeletion(context, currentNickname, user)
+                                            }
+                                        }
+                                    ) { Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error) }
+                                },
+                                dismissButton = {
+                                    TextButton(enabled = !isDeletingAccount, onClick = { showPasswordConfirmDialog = false }) { Text("Отмена") }
                                 }
                             )
                         }
@@ -5235,6 +5296,48 @@ fun loadBlocksFromStorage(context: Context): List<FlashcardBlock>? {
     } catch (e: Exception) {
         e.printStackTrace()
         null
+    }
+}
+
+fun executeFullUserDeletion(context: Context, currentNickname: String, user: FirebaseUser?) {
+    val db = FirebaseDatabase.getInstance()
+    if (currentNickname.isNotBlank()) {
+        db.getReference("friends/$currentNickname").addListenerForSingleValueEvent(object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                val friendNicks = snapshot.children.mapNotNull { it.key }
+                for (fNick in friendNicks) {
+                    db.getReference("friends/$fNick/$currentNickname").removeValue()
+                    db.getReference("friend_requests/$fNick/$currentNickname").removeValue()
+                }
+
+                db.getReference("users/$currentNickname").removeValue()
+                db.getReference("friends/$currentNickname").removeValue()
+                db.getReference("friend_requests/$currentNickname").removeValue()
+                db.getReference("chat_inbox/$currentNickname").removeValue()
+                db.getReference("notificationRequests/$currentNickname").removeValue()
+
+                val storage = FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
+                deleteFirebaseStorageFolder(storage.reference.child("decks/$currentNickname")) {
+                    deleteFirebaseStorageFolder(storage.reference.child("error_reports/$currentNickname")) {
+                        if (user != null) {
+                            user.delete().addOnCompleteListener {
+                                performFullLocalCleanupAndRedirect(context)
+                            }
+                        } else {
+                            performFullLocalCleanupAndRedirect(context)
+                        }
+                    }
+                }
+            }
+
+            override fun onCancelled(error: DatabaseError) {
+                user?.delete()
+                performFullLocalCleanupAndRedirect(context)
+            }
+        })
+    } else {
+        user?.delete()
+        performFullLocalCleanupAndRedirect(context)
     }
 }
 
