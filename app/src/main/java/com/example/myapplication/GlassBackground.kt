@@ -11,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.nativeCanvas
@@ -29,16 +31,21 @@ internal fun Modifier.ambient(): Modifier {
         return background(c.background).opticalSurface(0.dp)
     }
     return background(c.background).drawWithCache {
+        val width = size.width.coerceAtLeast(1f)
+        val height = size.height.coerceAtLeast(1f)
         val top = Brush.radialGradient(listOf(glow.copy(.56f), glow.copy(0f)),
-            Offset(size.width * .14f, 0f), size.height.coerceAtLeast(1f) * .63f)
-        val side = Brush.radialGradient(listOf(c.secondary.copy(.17f), c.secondary.copy(0f)),
-            Offset(size.width, size.height * .46f), size.width.coerceAtLeast(1f) * .8f)
-        val base = Brush.radialGradient(listOf(glow.copy(.32f), glow.copy(0f)),
-            Offset(size.width * .28f, size.height), size.width.coerceAtLeast(1f) * .7f)
+            Offset(width / 2, 0f), width * .92f)
+        val bottom = Brush.radialGradient(listOf(glow.copy(.48f), glow.copy(0f)),
+            Offset(width / 2, 0f), width * .92f)
         onDrawBehind {
-            drawRect(top)
-            drawRect(side)
-            drawRect(base)
+            scale(1f, height / width * .46f, pivot = Offset.Zero) {
+                drawRect(top, size = androidx.compose.ui.geometry.Size(width, width))
+            }
+            translate(top = height) {
+                scale(1f, -height / width * .46f, pivot = Offset.Zero) {
+                    drawRect(bottom, size = androidx.compose.ui.geometry.Size(width, width))
+                }
+            }
         }
     }
 }
@@ -61,7 +68,6 @@ private fun Modifier.opticalSurface(radius: Dp): Modifier {
         RuntimeShader(OPTICS).apply {
             setFloatUniform("baseColor", c.background.red, c.background.green, c.background.blue)
             setFloatUniform("glowColor", glow.red, glow.green, glow.blue)
-            setFloatUniform("sideColor", c.secondary.red, c.secondary.green, c.secondary.blue)
         }
     }
     return onGloballyPositioned { origin.value = it.positionInRoot() }.drawWithCache {
@@ -83,7 +89,6 @@ private fun Modifier.opticalSurface(radius: Dp): Modifier {
 private const val OPTICS = """
 uniform float3 baseColor;
 uniform float3 glowColor;
-uniform float3 sideColor;
 uniform float2 screenPx;
 uniform float2 originPx;
 uniform float2 panelPx;
@@ -101,11 +106,10 @@ half4 main(float2 p) {
         samplePx -= delta * 0.045 + normal * (edge * edge * r * 0.74);
     }
     float2 uv = samplePx / screenPx;
-    float a = 1.0 - smoothstep(0.0, 0.67, length(uv - float2(0.12, 0.04)));
-    float b = 1.0 - smoothstep(0.0, 0.52, length(uv - float2(1.01, 0.47)));
-    float d = 1.0 - smoothstep(0.0, 0.48, length(uv - float2(0.21, 1.02)));
-    float3 col = mix(baseColor, glowColor, 0.59 * a + 0.32 * d);
-    col = mix(col, sideColor, 0.19 * b);
+    float x = (uv.x - 0.5) / 0.92;
+    float upper = 1.0 - smoothstep(0.0, 1.0, length(float2(x, uv.y / 0.4232)));
+    float lower = 1.0 - smoothstep(0.0, 1.0, length(float2(x, (1.0 - uv.y) / 0.4232)));
+    float3 col = mix(baseColor, glowColor, 0.56 * upper + 0.48 * lower);
     return half4(col, 1.0);
 }
 """

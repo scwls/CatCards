@@ -9,7 +9,6 @@ import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.Storage
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,6 +60,7 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
@@ -95,6 +95,7 @@ import kotlin.math.abs
 import kotlin.math.min
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.drawWithContent
@@ -205,6 +206,7 @@ import androidx.core.app.Person
 import androidx.core.app.RemoteInput
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.credentials.exceptions.GetCredentialCancellationException
 import com.google.android.gms.tasks.Task
 import com.google.firebase.database.DatabaseReference
 import java.io.Serializable
@@ -683,7 +685,7 @@ fun showAdminMessageNotification(
         notificationManager.createNotificationChannel(
             NotificationChannel(
                 channelId,
-                "Сообщения", 
+                "Сообщения",
                 NotificationManager.IMPORTANCE_HIGH
             )
         )
@@ -866,7 +868,7 @@ class MainActivity : ComponentActivity() {
                             // Передаем OnThemeChange в FlashcardApp, чтобы она могла поменять тему
                             FlashcardApp(
                                 theme = theme,
-                                onThemeChange = { 
+                                onThemeChange = {
                                     theme = it
                                     prefs.edit().putString("app_theme", it.name).apply()
                                 },
@@ -884,6 +886,7 @@ class MainActivity : ComponentActivity() {
 private fun AuthScreen(
     onAuthenticated: (String, String, String, Boolean) -> Unit
 ) {
+    val context = LocalContext.current
     val auth = remember { FirebaseAuth.getInstance() }
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
@@ -937,7 +940,7 @@ private fun AuthScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 20.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         
         Brand()
@@ -949,8 +952,8 @@ private fun AuthScreen(
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(bottom = 16.dp)
         )
-        
-        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
             SegmentedButton(
                 selected = !isSignUp,
                 onClick = { isSignUp = false; error = null },
@@ -1070,16 +1073,16 @@ private fun AuthScreen(
                     }
                 }.addOnFailureListener { exception ->
                     error = when {
-                        exception.message?.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true) == true -> 
+                        exception.message?.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true) == true ->
                             "Firebase Authentication не настроена. Включите Email/Password в Firebase Console."
                         exception.message?.contains("INVALID_LOGIN_CREDENTIALS", ignoreCase = true) == true ||
                         exception.message?.contains("INVALID_PASSWORD", ignoreCase = true) == true ||
                         exception.message?.contains("USER_NOT_FOUND", ignoreCase = true) == true ||
-                        exception.message?.contains("credential is incorrect", ignoreCase = true) == true -> 
+                        exception.message?.contains("credential is incorrect", ignoreCase = true) == true ->
                             "Неверный email или пароль"
                         exception.message?.contains("EMAIL_EXISTS", ignoreCase = true) == true ->
                             "Пользователь с такой почтой уже существует"
-                        else -> 
+                        else ->
                             exception.message ?: "Не удалось выполнить операцию"
                     }
                 }.addOnCompleteListener { busy = false }
@@ -1087,7 +1090,7 @@ private fun AuthScreen(
         }, modifier = Modifier.fillMaxWidth()) {
             Text(if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
         }
-        
+
         if (!isSignUp) {
             TextButton(onClick = { resetMessage = null; showResetDialog = true }) {
                 Text("Забыли пароль?")
@@ -1166,7 +1169,7 @@ fun BackupSetupScreen(onComplete: () -> Unit) {
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
+        modifier = Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -1197,9 +1200,9 @@ fun BackupSetupScreen(onComplete: () -> Unit) {
         errorMsg?.let {
             Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 16.dp), textAlign = TextAlign.Center)
         }
-        
-        Spacer(modifier = Modifier.height(32.dp))
-        
+
+        Spacer(modifier = Modifier.height(24.dp))
+
         GlassButton(
             onClick = {
                 if (selectedFrequency > 0) {
@@ -1280,7 +1283,7 @@ fun GuestProfileScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp).imePadding(),
+        modifier = Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, bottom = 16.dp).imePadding(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Row(
@@ -1318,7 +1321,7 @@ fun GuestProfileScreen(
             ) {
                 Text(
                     text = userNickname + if (userShortId.isNotBlank()) " #$userShortId" else "",
-                    style = MaterialTheme.typography.titleLarge, 
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
                 if (userStreak > 0) {
@@ -1542,7 +1545,7 @@ fun SendDeckDialog(
 }
 
 @Composable
-fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
+fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
     val nickname = prefs.getString(NICKNAME_KEY, "Пользователь") ?: "Пользователь"
@@ -1558,12 +1561,16 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
             onMessageClick = {
                 selectedChatUser = profileToView
                 profileToView = null
+                onChatDetailOpen(true)
             }
         )
     } else if (selectedChatUser != null) {
         ChatDetailScreen(
             recipient = selectedChatUser!!,
-            onBack = { selectedChatUser = null },
+            onBack = {
+                selectedChatUser = null
+                onChatDetailOpen(false)
+            },
             onViewProfile = { profileToView = selectedChatUser },
             blocks = blocks
         )
@@ -1585,174 +1592,29 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
     }
 
     var showFriendsDialog by remember { mutableStateOf(false) }
-    var hasIncomingRequests by remember { mutableStateOf(false) }
+    val xpPrefs = context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE)
+    ProfileDashboard(
+        nickname = nickname,
+        shortId = shortId,
+        avatar = selectedAvatar,
+        xp = xpPrefs.getInt("total_xp", 0),
+        streak = xpPrefs.getInt("current_streak", 0),
+        learned = learnedToday,
+        wrong = wrongToday,
+        description = description,
+        editing = isEditingDescription,
+        onFriends = { showFriendsDialog = true },
+        onAvatar = { showAvatarDialog = true },
+        onDescription = { description = it },
+        onEdit = {
+            if (isEditingDescription) {
+                prefs.edit().putString("user_description", description).apply()
+                FirebaseDatabase.getInstance().getReference("users/$nickname/description").setValue(description)
+            }
+            isEditingDescription = !isEditingDescription
+        }
+    )
 
-    LaunchedEffect(nickname) {
-        FirebaseDatabase.getInstance().getReference("friend_requests/$nickname")
-            .addValueEventListener(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    hasIncomingRequests = snapshot.childrenCount > 0
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp).imePadding(),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text("Профиль", style = MaterialTheme.typography.headlineMedium)
-            GlassButton(onClick = { showFriendsDialog = true }) {
-                Text("Друзья")
-                if (hasIncomingRequests) {
-                    Box(modifier = Modifier.padding(start = 8.dp).size(8.dp).background(Color.Red, CircleShape))
-                }
-            }
-        }
-        
-        Box(
-            modifier = Modifier
-                .size(100.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, shape = CircleShape)
-                .clickable { showAvatarDialog = true },
-            contentAlignment = Alignment.Center
-        ) {
-            AvatarImage(avatar = selectedAvatar, size = 96.dp)
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .background(MaterialTheme.colorScheme.primary, CircleShape)
-                    .padding(4.dp)
-            ) {
-                GlassIcon(
-                    Icons.Filled.Edit,
-                    contentDescription = "Изменить аватар",
-                    tint = MaterialTheme.colorScheme.onPrimary,
-                    modifier = Modifier.size(16.dp)
-                )
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(16.dp))
-        
-        val xpPrefs = context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE)
-        val totalXp = xpPrefs.getInt("total_xp", 0)
-        val streak = xpPrefs.getInt("current_streak", 0)
-        
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = nickname + if (shortId.isNotBlank()) " #$shortId" else "",
-                style = MaterialTheme.typography.titleLarge, 
-                fontWeight = FontWeight.Bold
-            )
-            if (streak > 0) {
-                Spacer(Modifier.width(8.dp))
-                StreakBadge(streak)
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(12.dp))
-        
-        val currentLevel = XpSystem.getLevel(totalXp)
-        val nextLevel = currentLevel + 1
-        val currentLevelXp = XpSystem.getXpForLevel(currentLevel)
-        val nextLevelXp = XpSystem.getXpForLevel(nextLevel)
-        val xpProgress = if (nextLevelXp > currentLevelXp) {
-            (totalXp - currentLevelXp).toFloat() / (nextLevelXp - currentLevelXp).toFloat()
-        } else 1f
-        
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
-        ) {
-            Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Уровень $currentLevel", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Spacer(modifier = Modifier.height(8.dp))
-                LinearProgressIndicator(
-                    progress = { xpProgress },
-                    modifier = Modifier.fillMaxWidth().height(8.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    "$totalXp / $nextLevelXp XP",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(learnedToday.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.tertiary)
-                Text("Изучено за сутки", style = MaterialTheme.typography.bodySmall)
-            }
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(wrongToday.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.error)
-                Text("Ошибок за сутки", style = MaterialTheme.typography.bodySmall)
-            }
-        }
-        
-        Spacer(modifier = Modifier.height(24.dp))
-        
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
-        ) {
-            Column(Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("О себе", fontWeight = FontWeight.Bold)
-                    GlassIconButton(onClick = {
-                        if (isEditingDescription) {
-                            prefs.edit().putString("user_description", description).apply()
-                            FirebaseDatabase.getInstance().getReference("users/$nickname/description").setValue(description)
-                        }
-                        isEditingDescription = !isEditingDescription 
-                    }) {
-                        GlassIcon(
-                            if (isEditingDescription) Icons.Filled.Check else Icons.Filled.Edit,
-                            contentDescription = "Редактировать"
-                        )
-                    }
-                }
-                
-                if (isEditingDescription) {
-                    OutlinedTextField(
-                        colors = glassFieldColors(),
-                        shape = RoundedCornerShape(20.dp),
-                        value = description,
-                        onValueChange = { description = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Напишите что-нибудь о себе...") },
-                        maxLines = 5
-                    )
-                } else {
-                    Text(
-                        text = if (description.isNotBlank()) description else "Здесь пока ничего нет. Расскажите о себе!",
-                        color = if (description.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                }
-            }
-        }
-    }
-    
     if (showAvatarDialog) {
         AlertDialog(
             modifier = Modifier.dialogGlass(),
@@ -1763,14 +1625,14 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
                 LazyVerticalGrid(
                     columns = GridCells.Fixed(3),
                     horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(availableAvatars) { avatar ->
                         Box(
                             modifier = Modifier
                                 .size(64.dp)
                                 .background(
-                                    if (avatar == selectedAvatar) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) 
+                                    if (avatar == selectedAvatar) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
                                     else MaterialTheme.colorScheme.surfaceVariant,
                                     CircleShape
                                 )
@@ -1795,7 +1657,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
 
     if (showFriendsDialog) {
         FriendsDialog(
-            currentNickname = nickname, 
+            currentNickname = nickname,
             onDismiss = { showFriendsDialog = false },
             onFriendClick = { profileToView = it }
         )
@@ -1924,7 +1786,7 @@ fun FriendsDialog(
                     0 -> { // Мои друзья
                         if (friendsList.isEmpty()) {
                             Text(
-                                "У вас пока нет друзей", 
+                                "У вас пока нет друзей",
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally)
                             )
@@ -1987,7 +1849,7 @@ fun FriendsDialog(
                             colors = glassFieldColors(),
                             shape = RoundedCornerShape(20.dp),
                             value = friendIdInput,
-                            onValueChange = { newValue -> 
+                            onValueChange = { newValue ->
                                 if (newValue.all { it.isDigit() } && newValue.length <= 4) {
                                     friendIdInput = newValue
                                     if (newValue.length < 4) statusMessage = null
@@ -2011,7 +1873,7 @@ fun FriendsDialog(
                                         FirebaseDatabase.getInstance().getReference("friend_requests/$target/$currentNickname").setValue(true)
                                             .addOnSuccessListener {
                                                 // Отправляем пуш-уведомление пользователю
-                                                // Игнорируем ошибку, используем стандартную аватарку, 
+                                                // Игнорируем ошибку, используем стандартную аватарку,
                                                 // так как внутри LaunchedEffect не всегда есть доступ к context
                                                 val userAvatar = "img"
                                                 val notificationData = mapOf(
@@ -2149,7 +2011,6 @@ fun SettingsScreen(
         currentDestination = null
     }
 
-    var showDeveloperDialog by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
     var newNickname by remember { mutableStateOf("") }
     var renameError by remember { mutableStateOf<String?>(null) }
@@ -2177,7 +2038,7 @@ fun SettingsScreen(
         Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp)
+            .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
     ) {
         Text("Настройки", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 24.dp))
         
@@ -2208,13 +2069,6 @@ fun SettingsScreen(
             subtitle = "Резервное копирование и восстановление",
             onClick = { currentDestination = "data" }
         )
-        
-        Spacer(Modifier.weight(1f))
-        
-        TextButton(
-            onClick = { showDeveloperDialog = true },
-            modifier = Modifier.fillMaxWidth()
-        ) { Text("Режим разработчика", color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 
     if (currentDestination != null) {
@@ -2273,10 +2127,10 @@ fun SettingsScreen(
                                 text = if (currentNickname.isNotBlank()) currentNickname else "не указан",
                                 fontWeight = FontWeight.Bold
                             )
-                            TextButton(onClick = { 
+                            TextButton(onClick = {
                                 newNickname = currentNickname
                                 renameError = null
-                                showRenameDialog = true 
+                                showRenameDialog = true
                             }) {
                                 Text("Изменить")
                             }
@@ -2524,7 +2378,7 @@ fun SettingsScreen(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             GlassButton(onClick = {
                                 val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
-                                exportLauncher.launch("catcards_backup_$date.zip") 
+                                exportLauncher.launch("catcards_backup_$date.zip")
                             }, modifier = Modifier.weight(1f)) {
                                 Text("Экспорт")
                             }
@@ -2618,7 +2472,7 @@ fun SettingsScreen(
                         onValueChange = { newValue ->
                             if (newValue.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' }) {
                                 newNickname = newValue
-                                renameError = null 
+                                renameError = null
                             }
                         },
                         label = { Text("Новый ник") },
@@ -2683,8 +2537,6 @@ fun SettingsScreen(
             }
         )
     }
-    
-    if (showDeveloperDialog) DeveloperDialog(onDismiss = { showDeveloperDialog = false })
 }
 
 data class ChatMessage(val text: String, val isFromMe: Boolean, val timestamp: Long = System.currentTimeMillis()) : Serializable
@@ -2807,7 +2659,7 @@ fun ChatDetailScreen(
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
-            Modifier.fillMaxWidth().padding(16.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             GlassIconButton(onClick = onBack) {
@@ -2828,8 +2680,8 @@ fun ChatDetailScreen(
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    recipient, 
-                    style = MaterialTheme.typography.titleLarge, 
+                    recipient,
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
             }
@@ -2858,7 +2710,7 @@ fun ChatDetailScreen(
 
                         GlassCard(
                             colors = CardDefaults.cardColors(
-                                containerColor = if (msg.isFromMe) MaterialTheme.colorScheme.primaryContainer 
+                                containerColor = if (msg.isFromMe) MaterialTheme.colorScheme.primaryContainer
                                                  else MaterialTheme.colorScheme.surfaceVariant
                             ),
                             shape = messageShape,
@@ -2918,7 +2770,7 @@ fun ChatDetailScreen(
                     } else {
                         GlassCard(
                             colors = CardDefaults.cardColors(
-                                containerColor = if (msg.isFromMe) MaterialTheme.colorScheme.primaryContainer 
+                                containerColor = if (msg.isFromMe) MaterialTheme.colorScheme.primaryContainer
                                                  else MaterialTheme.colorScheme.surfaceVariant
                             ),
                             shape = messageShape
@@ -2949,9 +2801,9 @@ fun ChatDetailScreen(
                     colors = glassFieldColors(),
                     shape = RoundedCornerShape(20.dp),
                     value = messageText,
-                    onValueChange = { 
+                    onValueChange = {
                         if (it.length <= 500) {
-                            messageText = it 
+                            messageText = it
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -2991,8 +2843,8 @@ fun ChatDetailScreen(
                             )
                             FirebaseDatabase.getInstance().getReference("chat_inbox/$recipient/$currentNickname")
                                 .push().setValue(newMessage)
-                                
-                            // Также отправляем как уведомление (существующая логика), 
+
+                            // Также отправляем как уведомление (существующая логика),
                             // но добавим имя отправителя, чтобы было понятно от кого
                             val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", "img") ?: "img"
                             val notificationData = mapOf(
@@ -3027,7 +2879,8 @@ fun ChatDetailScreen(
 fun ChatScreen(
     blocks: MutableList<FlashcardBlock>,
     directChatToOpen: String?,
-    onDirectChatHandled: () -> Unit
+    onDirectChatHandled: () -> Unit,
+    onChatDetailOpen: (Boolean) -> Unit = {}
 ) {
     var users by remember { mutableStateOf<Map<String, UserActivity>>(emptyMap()) }
     var usersError by remember { mutableStateOf<String?>(null) }
@@ -3049,6 +2902,7 @@ fun ChatScreen(
 
     BackHandler(enabled = profileToView == null && selectedChatUser != null) {
         selectedChatUser = null
+        onChatDetailOpen(false)
     }
     
     val context = LocalContext.current
@@ -3128,17 +2982,21 @@ fun ChatScreen(
             onMessageClick = {
                 selectedChatUser = profileToView
                 profileToView = null
+                onChatDetailOpen(true)
             }
         )
     } else if (selectedChatUser != null) {
         ChatDetailScreen(
             recipient = selectedChatUser!!,
-            onBack = { selectedChatUser = null },
+            onBack = {
+                selectedChatUser = null
+                onChatDetailOpen(false)
+            },
             onViewProfile = { profileToView = selectedChatUser },
             blocks = blocks
         )
     } else {
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+        Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
             Text("Чат", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 16.dp))
             
             usersError?.let {
@@ -3171,24 +3029,27 @@ fun ChatScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
-                                .clickable { selectedChatUser = user },
+                                .clickable {
+                                    selectedChatUser = user
+                                    onChatDetailOpen(true)
+                                },
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                                     Box(
                                         modifier = Modifier
-                                            .size(40.dp)
+                                            .size(44.dp)
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        AvatarImage(avatar = activity.avatar, size = 36.dp)
+                                        AvatarImage(avatar = activity.avatar, size = 40.dp)
                                     }
-                                    Spacer(Modifier.width(12.dp))
+                                    Spacer(Modifier.width(14.dp))
                                     Text(user, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                 }
                                 
@@ -3226,276 +3087,6 @@ fun ChatScreen(
     }
 }
 
-@Composable
-private fun DeveloperDialog(onDismiss: () -> Unit) {
-    var users by remember { mutableStateOf<Map<String, UserActivity>>(emptyMap()) }
-    var selectedUser by remember { mutableStateOf<String?>(null) }
-    var userToDelete by remember { mutableStateOf<String?>(null) }
-    var deletingUser by remember { mutableStateOf<String?>(null) }
-    var uploadMessage by remember { mutableStateOf<String?>(null) }
-    var usersError by remember { mutableStateOf<String?>(null) }
-    var errorReports by remember { mutableStateOf<List<String>>(emptyList()) }
-    var errorReportsMessage by remember { mutableStateOf<String?>(null) }
-    var reportToSave by remember { mutableStateOf<Pair<String, ByteArray>?>(null) }
-    val context = LocalContext.current
-    val currentNickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
-        .getString(NICKNAME_KEY, null)
-    val saveReportLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("text/csv")
-    ) { uri ->
-        val report = reportToSave
-        reportToSave = null
-        if (uri != null && report != null) {
-            runCatching {
-                context.contentResolver.openOutputStream(uri)?.use { it.write(report.second) }
-            }.onFailure { errorReportsMessage = "Не удалось сохранить файл: ${it.message}" }
-        }
-    }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris: List<Uri> ->
-        val user = selectedUser ?: return@rememberLauncherForActivityResult
-        val csvUris = uris.filter { getFileName(context, it).endsWith(".csv", true) }
-        if (csvUris.isEmpty()) {
-            uploadMessage = "Выберите хотя бы одну CSV-колоду"
-            return@rememberLauncherForActivityResult
-        }
-        var completed = 0
-        var uploaded = 0
-        csvUris.forEach { uri ->
-            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            if (bytes == null) {
-                completed++
-                uploadMessage = "Не удалось прочитать одну из выбранных колод"
-                return@forEach
-            }
-            FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
-                    .reference
-                    .child("decks/$user/${getFileName(context, uri)}")
-                    .putBytes(bytes)
-                    .addOnSuccessListener {
-                        uploaded++
-                        FirebaseDatabase.getInstance()
-                            .getReference("users/$user/available_decks_count")
-                            .runTransaction(object : Transaction.Handler {
-                                override fun doTransaction(currentData: MutableData): Transaction.Result {
-                                    val count = currentData.getValue(Long::class.java) ?: 0L
-                                    currentData.value = count + 1L
-                                    return Transaction.success(currentData)
-                                }
-
-                                override fun onComplete(
-                                    error: DatabaseError?,
-                                    committed: Boolean,
-                                    currentData: DataSnapshot?
-                                ) = Unit
-                            })
-                    }
-                    .addOnFailureListener { error ->
-                        uploadMessage = "Ошибка отправки: ${error.message ?: error.javaClass.simpleName}"
-                    }
-                    .addOnCompleteListener {
-                        completed++
-                        if (completed == csvUris.size) {
-                            if (uploaded > 0) {
-                                val notificationData = mapOf(
-                                    "action" to "DEVELOPER_MESSAGE",
-                                    "sender" to "Разработчик",
-                                    "message" to "Отправил вам $uploaded ${if (uploaded == 1) "новую колоду" else "новые колоды"}. Откройте «Из облака», чтобы скачать их.",
-                                    "avatarId" to "🧑‍💻"
-                                )
-                                FirebaseDatabase.getInstance()
-                                    .getReference("notificationRequests/$user")
-                                    .push()
-                                    .setValue(notificationData)
-                            }
-                            uploadMessage = "Отправлено колод: $uploaded из ${csvUris.size}"
-                        }
-                    }
-        }
-    }
-    val loadUsers = {
-        usersError = null
-        // Экран разработчика запрашивает актуальный список только при открытии.
-        FirebaseDatabase.getInstance().getReference("users")
-            .addListenerForSingleValueEvent(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                    users = snapshot.children
-                        .filter { it.key != currentNickname }
-                        .associate {
-                            val lastActive = it.child("last_active_date").value as? String
-                            val isToday = lastActive == today
-                            val avatar = it.child("avatar").getValue(String::class.java) ?: "🐱"
-                            it.key.orEmpty() to UserActivity(
-                                if (isToday) (it.child("learned_today").value as? Number)?.toLong().orZero() else 0L,
-                                if (isToday) (it.child("wrong_today").value as? Number)?.toLong().orZero() else 0L,
-                                avatar
-                            )
-                        }
-                }
-
-                override fun onCancelled(error: DatabaseError) {
-                    usersError = error.message
-                }
-            })
-    }
-
-    LaunchedEffect(Unit) {
-        loadUsers()
-    }
-
-    LaunchedEffect(selectedUser) {
-        errorReports = emptyList()
-        errorReportsMessage = null
-        val user = selectedUser
-        if (!user.isNullOrBlank()) {
-            FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
-                .reference.child("error_reports/$user")
-                .listAll()
-                .addOnSuccessListener { result ->
-                    errorReports = result.items.map { it.name }.sortedDescending()
-                }
-                .addOnFailureListener { error ->
-                    errorReportsMessage = "Не удалось загрузить список ошибок: ${error.message}"
-                }
-        }
-    }
-    
-    // Вложенный диалог для подтверждения удаления
-    if (userToDelete != null) {
-        AlertDialog(
-            modifier = Modifier.dialogGlass(),
-            containerColor = Color.Transparent,
-            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { userToDelete = null },
-            title = { Text("Удалить пользователя?") },
-            text = { Text("Вы действительно хотите удалить пользователя $userToDelete и все его данные из БД?") },
-            confirmButton = {
-                TextButton(onClick = {
-                    val user = userToDelete!!
-                    deletingUser = user
-                    FirebaseDatabase.getInstance().getReference("users/$user").removeValue()
-                        .addOnSuccessListener {
-                            users = users - user
-                            userToDelete = null
-                        }
-                        .addOnFailureListener { error ->
-                            usersError = "Не удалось удалить пользователя: ${error.message ?: "ошибка Firebase"}"
-                        }
-                        .addOnCompleteListener { deletingUser = null }
-                }, enabled = deletingUser == null) {
-                    Text("Удалить", color = MaterialTheme.colorScheme.error)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { userToDelete = null }) { Text("Отмена") }
-            }
-        )
-    }
-
-    AlertDialog(
-        modifier = Modifier.dialogGlass(),
-        containerColor = Color.Transparent,
-        textContentColor = MaterialTheme.colorScheme.onSurface,        onDismissRequest = onDismiss,
-        title = { Text("Режим разработчика") },
-        text = {
-            Column {
-                usersError?.let {
-                    Text(
-                        text = it,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.padding(bottom = 8.dp)
-                    )
-                }
-                Text(
-                    text = selectedUser?.let { "Получатель: $it" } ?: "Выберите пользователя",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-
-                LazyColumn(modifier = Modifier.height(240.dp)) {
-                    items(users.toList()) { (user, activity) ->
-                        GlassCard(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(vertical = 4.dp)
-                                .pointerInput(Unit) {
-                                    detectTapGestures(
-                                        onTap = { selectedUser = user },
-                                        onLongPress = { userToDelete = user }
-                                    )
-                                },
-                            colors = CardDefaults.cardColors(
-                                containerColor = if (selectedUser == user) {
-                                    MaterialTheme.colorScheme.primaryContainer
-                                } else {
-                                    MaterialTheme.colorScheme.surfaceVariant
-                                }
-                            )
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(12.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(user, fontWeight = FontWeight.Bold)
-                                    Text("Правильных ответов: ${activity.learned}")
-                                    Text("Неправильных ответов: ${activity.wrong}")
-                                }
-                            }
-                        }
-                    }
-                }
-
-                GlassButton(
-                    onClick = { picker.launch("text/*") },
-                    enabled = selectedUser != null,
-                    modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
-                ) {
-                    Text("Выбрать колоды и отправить")
-                }
-
-                uploadMessage?.let { Text(it, modifier = Modifier.padding(top = 8.dp)) }
-                if (selectedUser != null) {
-                    Text(
-                        "Файлы ошибок",
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(top = 12.dp)
-                    )
-                    errorReportsMessage?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
-                    if (errorReports.isEmpty()) {
-                        Text("Нет доступных файлов")
-                    } else {
-                        errorReports.forEach { fileName ->
-                            TextButton(
-                                onClick = {
-                                    FirebaseStorage.getInstance(FIREBASE_STORAGE_BUCKET)
-                                        .reference.child("error_reports/$selectedUser/$fileName")
-                                        .getBytes(ERROR_REPORT_MAX_BYTES)
-                                        .addOnSuccessListener { bytes ->
-                                            reportToSave = fileName to bytes
-                                            saveReportLauncher.launch(fileName)
-                                        }
-                                        .addOnFailureListener {
-                                            errorReportsMessage = "Не удалось скачать файл: ${it.message}"
-                                        }
-                                },
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Text("Скачать $fileName")
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(onClick = { onDismiss() }) { Text("Закрыть") }
-        }
-    )
-}
-
 private fun Long?.orZero(): Long = this ?: 0L
 
 @Composable
@@ -3520,7 +3111,7 @@ fun ComboAnimationOverlay(amount: Int, onDismiss: () -> Unit) {
             contentAlignment = Alignment.TopCenter,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(top = 72.dp)
+                .padding(top = 24.dp)
         ) {
             Text(
                 text = "+$amount XP",
@@ -3731,7 +3322,7 @@ fun FlashcardApp(
                                     })
                                 
                                 // Выходим из цикла, показав баннер для первого нового сообщения
-                                break 
+                                break
                             }
                         }
                         override fun onCancelled(error: DatabaseError) {}
@@ -3832,11 +3423,16 @@ fun FlashcardApp(
         }
     }
 
+    var hideBottomBar by remember { mutableStateOf(false) }
+
     if (activeSession == null) {
         Scaffold(
             containerColor = Color.Transparent,
+            contentWindowInsets = WindowInsets(0.dp),
             bottomBar = {
-                AppDock(currentTab, hasUnreadChatMessages) { currentTab = it }
+                if (!hideBottomBar) {
+                    AppDock(currentTab, hasUnreadChatMessages) { currentTab = it }
+                }
             }
         ) { paddingValues ->
             val behindDock = currentTab == MainTab.DECKS && Build.VERSION.SDK_INT >= 31 &&
@@ -3844,8 +3440,14 @@ fun FlashcardApp(
             val dockHeight = if (behindDock) paddingValues.calculateBottomPadding() else 0.dp
             val screen = if (behindDock) modifier.frostDock(dockHeight) else modifier.padding(paddingValues)
             Box(modifier = screen.fillMaxSize()) {
+                LaunchedEffect(currentTab) {
+                    hideBottomBar = false
+                }
+                
                 when (currentTab) {
-                    MainTab.PROFILE -> ProfileScreen(blocks = blocks)
+                    MainTab.PROFILE -> {
+                        ProfileScreen(blocks = blocks, onChatDetailOpen = { hideBottomBar = it })
+                    }
                     MainTab.DECKS -> {
                         BlockSelectionScreen(
                             dockHeight = dockHeight,
@@ -3881,7 +3483,8 @@ fun FlashcardApp(
                         ChatScreen(
                             blocks = blocks,
                             directChatToOpen = directChatToOpen,
-                            onDirectChatHandled = { directChatToOpen = null }
+                            onDirectChatHandled = { directChatToOpen = null },
+                            onChatDetailOpen = { hideBottomBar = it }
                         )
                     }
                 }
@@ -3975,7 +3578,7 @@ fun FlashcardApp(
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
 
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp)) {
                         val options = listOf("Свайпы", "Плиточки", "Ввод")
                         options.forEachIndexed { index, label ->
                             val mode = when (index) {
@@ -4021,7 +3624,7 @@ fun FlashcardApp(
                                 }
                                 
                                 activeSession = pausedForBlock.copy(
-                                    mode = selectedMode, 
+                                    mode = selectedMode,
                                     currentPosition = newPosition
                                 )
                                 pausedSession = null
@@ -4128,7 +3731,7 @@ fun BlockSelectionScreen(
     onBlockSelected: (FlashcardBlock) -> Unit,
     onImportClick: () -> Unit,
     onDownloadClick: () -> Unit,
-    availableCloudDecks: Int,   
+    availableCloudDecks: Int,
     onDeleteBlock: (FlashcardBlock) -> Unit,
     onRenameBlock: (FlashcardBlock, String) -> Unit,
     modifier: Modifier = Modifier
@@ -4146,7 +3749,7 @@ fun BlockSelectionScreen(
         .getString(NICKNAME_KEY, null)
     val c = MaterialTheme.colorScheme
     val headerControls = @Composable {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Brand()
@@ -4170,13 +3773,7 @@ fun BlockSelectionScreen(
             }
             Counters(listOf("За сегодня", "Карточки", "Колоды"),
                 listOf(learnedToday, blocks.sumOf { it.cards.size }, blocks.size))
-            Row(Modifier.glass(32).clickable { onModeChange(!isReverseMode) }
-                .padding(horizontal = 20.dp, vertical = 13.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Text("Оригинал", color = if (isReverseMode) c.primary else c.onSurfaceVariant)
-                GlassIcon(Icons.Default.SwapHoriz, "Сменить направление", tint = c.primary)
-                Text("Перевод", color = if (!isReverseMode) c.primary else c.onSurfaceVariant)
-            }
+            DirectionSwitch(originalSelected = isReverseMode) { onModeChange(!isReverseMode) }
             Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Ваши колоды", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 Text("Всего  ${blocks.size}", color = c.onSurfaceVariant, fontSize = 12.sp)
@@ -4188,32 +3785,32 @@ fun BlockSelectionScreen(
         LazyColumn(
             modifier = listModifier,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = dockHeight),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!isLandscape) item { headerControls() }
             if (blocks.isEmpty()) item {
                 Text("Импортируйте CSV или загрузите колоду из облака", Modifier.fillMaxWidth().glass().padding(24.dp),
                     textAlign = TextAlign.Center, color = c.onSurfaceVariant)
             }
-            items(
+            itemsIndexed(
                 items = blocks,
-                key = { block -> System.identityHashCode(block) }
-            ) { block ->
-                val correctCount = block.cards.count { it.isKnown == true }
-                val wrongCount = block.cards.count { it.isKnown == false }
-                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).combinedClickable(
-                    onClick = { onBlockSelected(block) },
-                    onLongClick = { blockForAction = block }
-                )) {
-                    DeckSummary(block, correctCount, wrongCount)
-                }
+                key = { _, block -> System.identityHashCode(block) }
+            ) { index, block ->
+                DeckSummary(
+                    block = block,
+                    index = index,
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).combinedClickable(
+                        onClick = { onBlockSelected(block) },
+                        onLongClick = { blockForAction = block }
+                    )
+                )
             }
         }
     }
 
     if (isLandscape) {
         Row(
-            modifier = modifier.fillMaxSize().padding(16.dp),
+            modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Column(
@@ -4228,7 +3825,7 @@ fun BlockSelectionScreen(
         }
     } else {
         Column(
-            modifier = modifier.fillMaxSize().padding(16.dp),
+            modifier = modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             listContent(Modifier.weight(1f))
@@ -4831,9 +4428,9 @@ fun TypingScreen(
             ) {
                 
                 Text(
-                    text = prompt, 
+                    text = prompt,
                     style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold, 
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().lens(28, MaterialTheme.colorScheme.primary).padding(28.dp)
                 )
@@ -4866,7 +4463,7 @@ fun TypingScreen(
             
             if (!submitted) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     GlassOutlinedButton(
@@ -4902,7 +4499,7 @@ fun TypingScreen(
                         currentIndex++
                         // session.currentPosition = currentIndex // Убрал отсюда, так как мы уже сохранили это при ответе
                     },
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp)
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)
                 ) { Text("Следующее слово") }
             }
         } else {
@@ -4989,7 +4586,14 @@ fun TileButton(
     }
 
     GlassCard(
-        modifier = modifier.then(baseCardModifier).clickable(enabled = !isDisabled, onClick = onClick),
+        modifier = modifier.then(baseCardModifier)
+            .clip(RoundedCornerShape(24.dp))
+            .clickable(
+                enabled = !isDisabled,
+                indication = null,
+                interactionSource = remember { MutableInteractionSource() },
+                onClick = onClick
+            ),
         border = BorderStroke(1.dp, when {
             isMatched -> MaterialTheme.colorScheme.tertiary
             isSelected -> MaterialTheme.colorScheme.primary
@@ -5017,16 +4621,20 @@ fun TileButton(
         }
 
         Box(
-            modifier = finalModifier.drawVerticalScrollbar(scrollState), 
+            modifier = finalModifier
+                .clip(RoundedCornerShape(24.dp))
+                .drawVerticalScrollbar(scrollState),
             contentAlignment = Alignment.Center
         ) {
             Text(
-                text = text, 
-                textAlign = TextAlign.Center, 
+                text = text,
+                textAlign = TextAlign.Center,
                 modifier = Modifier
                     .padding(8.dp)
-                    .verticalScroll(scrollState), // Добавили вертикальный скролл
-                style = if (isLandscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium, 
+                    .background(Color.Transparent)
+                    .clip(RoundedCornerShape(16.dp))
+                    .verticalScroll(scrollState),
+                style = if (isLandscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -5384,8 +4992,8 @@ fun saveBlocksToStorage(context: Context, blocks: List<FlashcardBlock>, syncClou
 fun createBackup(context: Context, outputStream: OutputStream) {
     try {
         ZipOutputStream(outputStream).use { zos ->
-            val filesToBackup = context.filesDir.listFiles { _, name -> 
-                name == "flashcards_data.dat" || (name.startsWith("chat_") && name.endsWith(".dat")) 
+            val filesToBackup = context.filesDir.listFiles { _, name ->
+                name == "flashcards_data.dat" || (name.startsWith("chat_") && name.endsWith(".dat"))
             }
             filesToBackup?.forEach { file ->
                 zos.putNextEntry(ZipEntry(file.name))
