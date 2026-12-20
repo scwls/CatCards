@@ -1,6 +1,18 @@
 package com.example.myapplication
 
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.filled.CloudDownload
 import android.Manifest
+import com.example.myapplication.ui.theme.AppTheme
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.ViewCarousel
+import androidx.compose.material.icons.filled.Storage
+import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.UploadFile
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.ui.graphics.vector.ImageVector
 import android.R
 import android.app.Activity
 import android.app.AlarmManager
@@ -50,7 +62,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.wrapContentHeight
-import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -118,11 +129,8 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.activity.result.IntentSenderRequest
 import kotlinx.coroutines.Dispatchers
@@ -141,8 +149,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -151,7 +157,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -190,7 +195,6 @@ import android.util.Log
 import android.util.Patterns
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.key
 import androidx.compose.ui.layout.ContentScale
@@ -522,7 +526,7 @@ fun InAppNotificationBanner(
                 )
             }
     ) {
-        Card(
+        GlassCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .clickable(enabled = !isReplying) {
@@ -563,8 +567,8 @@ fun InAppNotificationBanner(
                         )
                     }
                     if (!isReplying) {
-                        IconButton(onClick = { isReplying = true }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Ответить", tint = MaterialTheme.colorScheme.primary)
+                        GlassIconButton(onClick = { isReplying = true }) {
+                            GlassIcon(Icons.Filled.Edit, contentDescription = "Ответить", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -575,6 +579,8 @@ fun InAppNotificationBanner(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         OutlinedTextField(
+                            colors = glassFieldColors(),
+                            shape = RoundedCornerShape(20.dp),
                             value = replyText,
                             onValueChange = { if (it.length <= 500) replyText = it },
                             modifier = Modifier.weight(1f).focusRequester(focusRequester),
@@ -583,7 +589,7 @@ fun InAppNotificationBanner(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         )
                         Spacer(Modifier.width(8.dp))
-                        IconButton(
+                        GlassIconButton(
                             onClick = {
                                 if (replyText.isNotBlank()) {
                                     onSendReply(replyText)
@@ -596,7 +602,7 @@ fun InAppNotificationBanner(
                             },
                             enabled = replyText.isNotBlank()
                         ) {
-                            Icon(Icons.Filled.Check, contentDescription = "Отправить", tint = MaterialTheme.colorScheme.primary)
+                            GlassIcon(Icons.Filled.Check, contentDescription = "Отправить", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                     
@@ -622,6 +628,8 @@ fun AvatarImage(avatar: String, modifier: Modifier = Modifier, size: Dp = 24.dp)
             contentScale = ContentScale.Crop,
             modifier = modifier
                 .size(size)
+                .glass(100, MaterialTheme.colorScheme.primary)
+                .padding(if (size > 48.dp) 4.dp else 2.dp)
                 .clip(CircleShape)
         )
     } else {
@@ -767,8 +775,8 @@ class MainActivity : ComponentActivity() {
             
             // Читаем сохраненную тему из настроек, чтобы передать ее в тему приложения
             val prefs = context.getSharedPreferences(NICKNAME_PREFS, MODE_PRIVATE)
-            var pinkTheme by remember {
-                mutableStateOf(prefs.getBoolean("is_pink_theme", false))
+            var theme by remember {
+                mutableStateOf(AppTheme.restore(prefs.getString("app_theme", null), prefs.getBoolean("is_pink_theme", false)))
             }
 
             // Запрос разрешения на уведомления для Android 13+
@@ -781,9 +789,14 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            MyApplicationTheme(pinkTheme = pinkTheme) {
+            MyApplicationTheme(theme = theme) {
+                androidx.compose.runtime.SideEffect {
+                    val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+                    bars.isAppearanceLightStatusBars = theme == AppTheme.PINK
+                    bars.isAppearanceLightNavigationBars = theme == AppTheme.PINK
+                }
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+                    Box(modifier = Modifier.fillMaxSize().ambient().padding(innerPadding)) {
                         var hasNickname by remember {
                             mutableStateOf(FirebaseAuth.getInstance().currentUser != null ||
                                 !context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
@@ -852,10 +865,10 @@ class MainActivity : ComponentActivity() {
                         } else {
                             // Передаем OnThemeChange в FlashcardApp, чтобы она могла поменять тему
                             FlashcardApp(
-                                pinkTheme = pinkTheme,
+                                theme = theme,
                                 onThemeChange = { 
-                                    pinkTheme = it 
-                                    prefs.edit().putBoolean("is_pink_theme", it).apply()
+                                    theme = it
+                                    prefs.edit().putString("app_theme", it.name).apply()
                                 },
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -892,7 +905,7 @@ private fun AuthScreen(
     )
     val passwordColor by animateColorAsState(
         targetValue = when (passwordScore) {
-            3 -> Color(0xFF2E7D32)
+            3 -> MaterialTheme.colorScheme.tertiary
             2 -> Color(0xFFF9A825)
             else -> MaterialTheme.colorScheme.error
         },
@@ -924,11 +937,13 @@ private fun AuthScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+    Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         
+        Brand()
+        Spacer(Modifier.height(12.dp))
         Text(
-            "Добро пожаловать в CatCards! \uD83D\uDC31", 
+            "Добро пожаловать в CatCards!",
             style = MaterialTheme.typography.headlineMedium,
             textAlign = TextAlign.Center,
             fontWeight = FontWeight.Bold,
@@ -952,6 +967,8 @@ private fun AuthScreen(
 
         if (isSignUp) {
             OutlinedTextField(
+                colors = glassFieldColors(),
+                shape = RoundedCornerShape(20.dp),
                 value = username,
                 onValueChange = { username = it },
                 label = { Text("Имя пользователя") },
@@ -959,9 +976,14 @@ private fun AuthScreen(
                 modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
             )
         }
-        OutlinedTextField(email, { email = it }, label = { Text("Электронная почта") }, singleLine = true,
+        OutlinedTextField(
+            colors = glassFieldColors(),
+            shape = RoundedCornerShape(20.dp),
+            value = email, onValueChange = { email = it }, label = { Text("Электронная почта") }, singleLine = true,
             modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 16.dp))
         OutlinedTextField(
+            colors = glassFieldColors(),
+            shape = RoundedCornerShape(20.dp),
             value = password,
             onValueChange = { password = it },
             label = { Text("Пароль") },
@@ -969,8 +991,8 @@ private fun AuthScreen(
             visualTransformation = if (showPassword) androidx.compose.ui.text.input.VisualTransformation.None
             else PasswordVisualTransformation(),
             trailingIcon = {
-                IconButton(onClick = { showPassword = !showPassword }) {
-                    Icon(
+                GlassIconButton(onClick = { showPassword = !showPassword }) {
+                    GlassIcon(
                         imageVector = if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
                         contentDescription = if (showPassword) "Скрыть пароль" else "Показать пароль"
                     )
@@ -1001,7 +1023,7 @@ private fun AuthScreen(
                 passwordStatus.forEach { (passed, requirement) ->
                     Text(
                         text = "${if (passed) "✓" else "○"} $requirement",
-                        color = if (passed) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (passed) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
@@ -1011,7 +1033,7 @@ private fun AuthScreen(
         }
         
         error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
-        Button(enabled = !busy, onClick = {
+        GlassButton(enabled = !busy, onClick = {
             val normalizedEmail = email.trim()
             val normalizedUsername = username.trim()
             if (isSignUp && normalizedUsername.isBlank()) {
@@ -1075,12 +1097,16 @@ private fun AuthScreen(
 
     if (showResetDialog) {
         AlertDialog(
-            onDismissRequest = { if (!busy) showResetDialog = false },
+            modifier = Modifier.dialogGlass(),
+            containerColor = Color.Transparent,
+            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { if (!busy) showResetDialog = false },
             title = { Text("Восстановление пароля") },
             text = {
                 Column {
                     Text("Введите email. Мы отправим письмо со ссылкой для создания нового пароля.")
                     OutlinedTextField(
+                        colors = glassFieldColors(),
+                        shape = RoundedCornerShape(20.dp),
                         value = email,
                         onValueChange = { email = it; resetMessage = null },
                         label = { Text("Электронная почта") },
@@ -1174,7 +1200,7 @@ fun BackupSetupScreen(onComplete: () -> Unit) {
         
         Spacer(modifier = Modifier.height(32.dp))
         
-        Button(
+        GlassButton(
             onClick = {
                 if (selectedFrequency > 0) {
                     isConfiguring = true
@@ -1261,8 +1287,8 @@ fun GuestProfileScreen(
             modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Text("←", fontSize = 24.sp)
+            GlassIconButton(onClick = onBack) {
+                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
             }
             Spacer(Modifier.width(8.dp))
             Text("Профиль пользователя", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -1297,7 +1323,7 @@ fun GuestProfileScreen(
                 )
                 if (userStreak > 0) {
                     Spacer(Modifier.width(8.dp))
-                    Text("🔥 $userStreak", style = MaterialTheme.typography.titleMedium, color = Color(0xFFE65100))
+                    StreakBadge(userStreak)
                 }
             }
             
@@ -1311,9 +1337,9 @@ fun GuestProfileScreen(
                 (userXp - currentLevelXp).toFloat() / (nextLevelXp - currentLevelXp).toFloat()
             } else 1f
             
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
             ) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Уровень $currentLevel", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -1328,7 +1354,7 @@ fun GuestProfileScreen(
                     Text(
                         "$userXp / $nextLevelXp XP",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
@@ -1337,7 +1363,7 @@ fun GuestProfileScreen(
             
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(userLearned.toString(), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF2E7D32))
+                    Text(userLearned.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.tertiary)
                     Text("Изучено за сутки", style = MaterialTheme.typography.bodySmall)
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1348,9 +1374,9 @@ fun GuestProfileScreen(
             
             Spacer(modifier = Modifier.height(24.dp))
             
-            Card(
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text("О себе", fontWeight = FontWeight.Bold)
@@ -1367,14 +1393,14 @@ fun GuestProfileScreen(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Button(
+                GlassButton(
                     onClick = onMessageClick,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Написать", maxLines = 1)
                 }
                 
-                OutlinedButton(
+                GlassOutlinedButton(
                     onClick = { showSendDeckDialog = true },
                     modifier = Modifier.weight(1.3f)
                 ) {
@@ -1433,24 +1459,24 @@ fun SendDeckDialog(
     }
 
     Dialog(onDismissRequest = { if (!isSending) onDismiss() }) {
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Отправить колоду", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("Выберите колоду для $targetUserNickname", style = MaterialTheme.typography.bodySmall, color = Color.Gray, modifier = Modifier.padding(bottom = 16.dp))
+                Text("Выберите колоду для $targetUserNickname", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 16.dp))
                 
                 if (isSending) {
                     CircularProgressIndicator(modifier = Modifier.padding(16.dp))
                 } else {
                     if (myBlocks.isEmpty()) {
-                        Text("У вас пока нет сохраненных колод", color = Color.Gray, modifier = Modifier.padding(vertical = 12.dp))
+                        Text("У вас пока нет сохраненных колод", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                     } else {
                         LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
                             items(myBlocks) { block ->
-                                Card(
+                                GlassCard(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .padding(vertical = 4.dp)
@@ -1472,7 +1498,7 @@ fun SendDeckDialog(
                                                 }
                                             )
                                         },
-                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -1480,7 +1506,7 @@ fun SendDeckDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(block.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                        Text("${block.cards.size} шт.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                        Text("${block.cards.size} шт.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -1489,7 +1515,7 @@ fun SendDeckDialog(
                     
                     Spacer(modifier = Modifier.height(12.dp))
                     
-                    OutlinedButton(
+                    GlassOutlinedButton(
                         onClick = { csvPicker.launch("*/*") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -1581,7 +1607,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text("Профиль", style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { showFriendsDialog = true }) {
+            GlassButton(onClick = { showFriendsDialog = true }) {
                 Text("Друзья")
                 if (hasIncomingRequests) {
                     Box(modifier = Modifier.padding(start = 8.dp).size(8.dp).background(Color.Red, CircleShape))
@@ -1603,7 +1629,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
                     .background(MaterialTheme.colorScheme.primary, CircleShape)
                     .padding(4.dp)
             ) {
-                Icon(
+                GlassIcon(
                     Icons.Filled.Edit,
                     contentDescription = "Изменить аватар",
                     tint = MaterialTheme.colorScheme.onPrimary,
@@ -1630,7 +1656,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
             )
             if (streak > 0) {
                 Spacer(Modifier.width(8.dp))
-                Text("🔥 $streak", style = MaterialTheme.typography.titleMedium, color = Color(0xFFE65100))
+                StreakBadge(streak)
             }
         }
         
@@ -1644,9 +1670,9 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
             (totalXp - currentLevelXp).toFloat() / (nextLevelXp - currentLevelXp).toFloat()
         } else 1f
         
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
         ) {
             Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Уровень $currentLevel", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -1661,7 +1687,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
                 Text(
                     "$totalXp / $nextLevelXp XP",
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.Gray
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
@@ -1670,7 +1696,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
         
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(learnedToday.toString(), style = MaterialTheme.typography.headlineSmall, color = Color(0xFF2E7D32))
+                Text(learnedToday.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.tertiary)
                 Text("Изучено за сутки", style = MaterialTheme.typography.bodySmall)
             }
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1681,9 +1707,9 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
         
         Spacer(modifier = Modifier.height(24.dp))
         
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth(),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
         ) {
             Column(Modifier.padding(16.dp)) {
                 Row(
@@ -1692,14 +1718,14 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text("О себе", fontWeight = FontWeight.Bold)
-                    IconButton(onClick = { 
+                    GlassIconButton(onClick = {
                         if (isEditingDescription) {
                             prefs.edit().putString("user_description", description).apply()
                             FirebaseDatabase.getInstance().getReference("users/$nickname/description").setValue(description)
                         }
                         isEditingDescription = !isEditingDescription 
                     }) {
-                        Icon(
+                        GlassIcon(
                             if (isEditingDescription) Icons.Filled.Check else Icons.Filled.Edit,
                             contentDescription = "Редактировать"
                         )
@@ -1708,6 +1734,8 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
                 
                 if (isEditingDescription) {
                     OutlinedTextField(
+                        colors = glassFieldColors(),
+                        shape = RoundedCornerShape(20.dp),
                         value = description,
                         onValueChange = { description = it },
                         modifier = Modifier.fillMaxWidth(),
@@ -1717,7 +1745,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
                 } else {
                     Text(
                         text = if (description.isNotBlank()) description else "Здесь пока ничего нет. Расскажите о себе!",
-                        color = if (description.isNotBlank()) MaterialTheme.colorScheme.onSurface else Color.Gray,
+                        color = if (description.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
                     )
                 }
@@ -1727,7 +1755,9 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>) {
     
     if (showAvatarDialog) {
         AlertDialog(
-            onDismissRequest = { showAvatarDialog = false },
+            modifier = Modifier.dialogGlass(),
+            containerColor = Color.Transparent,
+            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { showAvatarDialog = false },
             title = { Text("Выберите аватарку") },
             text = {
                 LazyVerticalGrid(
@@ -1864,7 +1894,7 @@ fun FriendsDialog(
     }
     
     Dialog(onDismissRequest = onDismiss) {
-        Card(
+        GlassCard(
             modifier = Modifier.fillMaxWidth().padding(16.dp),
             shape = RoundedCornerShape(16.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
@@ -1895,7 +1925,7 @@ fun FriendsDialog(
                         if (friendsList.isEmpty()) {
                             Text(
                                 "У вас пока нет друзей", 
-                                color = Color.Gray, 
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally)
                             )
                         } else {
@@ -1923,14 +1953,16 @@ fun FriendsDialog(
                                             Text(friendNick, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                         }
                                         
-                                        IconButton(onClick = { showRemoveDialog = true }) {
-                                            Icon(Icons.Filled.Close, contentDescription = "Удалить", tint = MaterialTheme.colorScheme.error)
+                                        GlassIconButton(onClick = { showRemoveDialog = true }) {
+                                            GlassIcon(Icons.Filled.Close, contentDescription = "Удалить", tint = MaterialTheme.colorScheme.error)
                                         }
                                     }
                                     
                                     if (showRemoveDialog) {
                                         AlertDialog(
-                                            onDismissRequest = { showRemoveDialog = false },
+                                            modifier = Modifier.dialogGlass(),
+                                            containerColor = Color.Transparent,
+                                            textContentColor = MaterialTheme.colorScheme.onSurface,                                            onDismissRequest = { showRemoveDialog = false },
                                             title = { Text("Удалить из друзей?") },
                                             text = { Text("Вы уверены, что хотите удалить $friendNick из списка друзей?") },
                                             confirmButton = {
@@ -1952,6 +1984,8 @@ fun FriendsDialog(
                     }
                     1 -> { // Поиск (Добавить)
                         OutlinedTextField(
+                            colors = glassFieldColors(),
+                            shape = RoundedCornerShape(20.dp),
                             value = friendIdInput,
                             onValueChange = { newValue -> 
                                 if (newValue.all { it.isDigit() } && newValue.length <= 4) {
@@ -1969,7 +2003,7 @@ fun FriendsDialog(
                         if (isSearching) {
                             CircularProgressIndicator(modifier = Modifier.align(Alignment.CenterHorizontally))
                         } else if (searchResultNickname != null) {
-                            Card(
+                            GlassCard(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
@@ -2008,18 +2042,18 @@ fun FriendsDialog(
                                         Spacer(Modifier.width(12.dp))
                                         Text(searchResultNickname!!, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                     }
-                                    Icon(Icons.Filled.PersonAdd, contentDescription = "Добавить", tint = MaterialTheme.colorScheme.primary)
+                                    GlassIcon(Icons.Filled.PersonAdd, contentDescription = "Добавить", tint = MaterialTheme.colorScheme.primary)
                                 }
                             }
                         }
                         
                         statusMessage?.let {
-                            Text(it, color = if (it.contains("отправлен")) Color(0xFF2E7D32) else MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally))
+                            Text(it, color = if (it.contains("отправлен")) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp).align(Alignment.CenterHorizontally))
                         }
                     }
                     2 -> { // Запросы
                         if (incomingRequests.isEmpty()) {
-                            Text("Нет новых запросов", color = Color.Gray, modifier = Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally))
+                            Text("Нет новых запросов", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 16.dp).align(Alignment.CenterHorizontally))
                         } else {
                             LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
                                 items(incomingRequests) { sender ->
@@ -2030,7 +2064,7 @@ fun FriendsDialog(
                                     ) {
                                         Text(sender, fontWeight = FontWeight.Bold)
                                         Row {
-                                            IconButton(onClick = {
+                                            GlassIconButton(onClick = {
                                                 val db = FirebaseDatabase.getInstance()
                                                 db.getReference("friends/$currentNickname/$sender").setValue(true)
                                                 db.getReference("friends/$sender/$currentNickname").setValue(true)
@@ -2046,12 +2080,12 @@ fun FriendsDialog(
                                                 )
                                                 sendSmartNotification(context, sender, notificationData)
                                             }) {
-                                                Icon(Icons.Filled.Check, contentDescription = "Принять", tint = Color(0xFF2E7D32))
+                                                GlassIcon(Icons.Filled.Check, contentDescription = "Принять", tint = MaterialTheme.colorScheme.tertiary)
                                             }
-                                            IconButton(onClick = {
+                                            GlassIconButton(onClick = {
                                                 FirebaseDatabase.getInstance().getReference("friend_requests/$currentNickname/$sender").removeValue()
                                             }) {
-                                                Icon(Icons.Filled.Close, contentDescription = "Отклонить", tint = MaterialTheme.colorScheme.error)
+                                                GlassIcon(Icons.Filled.Close, contentDescription = "Отклонить", tint = MaterialTheme.colorScheme.error)
                                             }
                                         }
                                     }
@@ -2072,17 +2106,17 @@ fun FriendsDialog(
 
 @Composable
 fun SettingsSectionCard(
-    icon: String,
+    icon: ImageVector,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
-    Card(
+    GlassCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 16.dp)
             .clickable(onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
     ) {
         Row(
             modifier = Modifier
@@ -2090,11 +2124,14 @@ fun SettingsSectionCard(
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = icon, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(end = 16.dp))
+            Box(Modifier.size(46.dp).glass(16, MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                GlassIcon(icon, null, Modifier.size(26.dp), MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 Spacer(modifier = Modifier.height(2.dp))
-                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+                Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -2103,8 +2140,8 @@ fun SettingsSectionCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    pinkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit
+    theme: AppTheme,
+    onThemeChange: (AppTheme) -> Unit
 ) {
     var currentDestination by remember { mutableStateOf<String?>(null) } // null = main, "account", "notifications", "appearance", "data"
     
@@ -2145,28 +2182,28 @@ fun SettingsScreen(
         Text("Настройки", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.padding(bottom = 24.dp))
         
         SettingsSectionCard(
-            icon = "👤",
+            icon = Icons.Default.Person,
             title = "Аккаунт",
             subtitle = if (currentNickname.isNotBlank()) "Ник: $currentNickname" else "Управление профилем и паролем",
             onClick = { currentDestination = "account" }
         )
         
         SettingsSectionCard(
-            icon = "🔔",
+            icon = Icons.Default.Notifications,
             title = "Уведомления",
             subtitle = "Пуш-уведомления и напоминания об учебе",
             onClick = { currentDestination = "notifications" }
         )
         
         SettingsSectionCard(
-            icon = "🎨",
+            icon = Icons.Default.Palette,
             title = "Внешний вид",
             subtitle = "Цветовая тема приложения",
             onClick = { currentDestination = "appearance" }
         )
         
         SettingsSectionCard(
-            icon = "⚙️",
+            icon = Icons.Default.Storage,
             title = "Данные",
             subtitle = "Резервное копирование и восстановление",
             onClick = { currentDestination = "data" }
@@ -2177,7 +2214,7 @@ fun SettingsScreen(
         TextButton(
             onClick = { showDeveloperDialog = true },
             modifier = Modifier.fillMaxWidth()
-        ) { Text("Режим разработчика", color = Color.Gray) }
+        ) { Text("Режим разработчика", color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 
     if (currentDestination != null) {
@@ -2186,12 +2223,15 @@ fun SettingsScreen(
         ModalBottomSheet(
             onDismissRequest = { currentDestination = null },
             sheetState = sheetState,
+            containerColor = MaterialTheme.colorScheme.surface.copy(.96f),
+            dragHandle = null,
             shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 0.dp, bottomEnd = 0.dp)
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.9f)
+                    .glass(26, MaterialTheme.colorScheme.primary)
                     .padding(horizontal = 24.dp, vertical = 16.dp)
                     .verticalScroll(rememberScrollState())
             ) {
@@ -2203,15 +2243,15 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val titleText = when (currentDestination) {
-                        "account" -> "👤 Аккаунт"
-                        "notifications" -> "🔔 Уведомления"
-                        "appearance" -> "🎨 Внешний вид"
-                        "data" -> "⚙️ Данные"
+                        "account" -> "Аккаунт"
+                        "notifications" -> "Уведомления"
+                        "appearance" -> "Внешний вид"
+                        "data" -> "Данные"
                         else -> "Настройки"
                     }
                     Text(titleText, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    IconButton(onClick = { currentDestination = null }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Закрыть")
+                    GlassIconButton(onClick = { currentDestination = null }) {
+                        GlassIcon(Icons.Filled.Close, contentDescription = "Закрыть")
                     }
                 }
 
@@ -2219,11 +2259,11 @@ fun SettingsScreen(
                     "account" -> {
                         val currentEmail = prefs.getString("email", "") ?: ""
                         if (currentEmail.isNotBlank()) {
-                            Text(text = "Email", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                            Text(text = "Email", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(text = currentEmail, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
                         }
                         
-                        Text(text = "Никнейм", style = MaterialTheme.typography.labelMedium, color = Color.Gray)
+                        Text(text = "Никнейм", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -2245,12 +2285,14 @@ fun SettingsScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         
                         var showPasswordDialog by remember { mutableStateOf(false) }
-                        OutlinedButton(onClick = { showPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) {
+                        GlassOutlinedButton(onClick = { showPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) {
                             Text("Изменить пароль")
                         }
                         if (showPasswordDialog) {
                             AlertDialog(
-                                onDismissRequest = { showPasswordDialog = false },
+                                modifier = Modifier.dialogGlass(),
+                                containerColor = Color.Transparent,
+                                textContentColor = MaterialTheme.colorScheme.onSurface,                                onDismissRequest = { showPasswordDialog = false },
                                 title = { Text("Смена пароля") },
                                 text = { Text("Отправить ссылку для сброса пароля на вашу почту ($currentEmail)?") },
                                 confirmButton = {
@@ -2279,7 +2321,9 @@ fun SettingsScreen(
                         }
                         if (showDeleteDialog) {
                             AlertDialog(
-                                onDismissRequest = { showDeleteDialog = false },
+                                modifier = Modifier.dialogGlass(),
+                                containerColor = Color.Transparent,
+                                textContentColor = MaterialTheme.colorScheme.onSurface,                                onDismissRequest = { showDeleteDialog = false },
                                 title = { Text("Удалить аккаунт?") },
                                 text = { Text("Вы уверены? Это навсегда удалит ваши настройки и колоды из облака. Это действие невозможно отменить.") },
                                 confirmButton = {
@@ -2320,7 +2364,7 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
                                 Text("Уведомления о сообщениях", fontWeight = FontWeight.Bold)
-                                Text("Уведомления из чата, новые колоды и запросы в друзья", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                Text("Уведомления из чата, новые колоды и запросы в друзья", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = pushEnabled,
@@ -2349,7 +2393,7 @@ fun SettingsScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
                                 Text("Напоминания об учебе", fontWeight = FontWeight.Bold)
-                                Text("Напоминать о ежедневном задании в 14:00 и 20:00", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                Text("Напоминать о ежедневном задании в 14:00 и 20:00", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = studyRemindersEnabled,
@@ -2374,30 +2418,9 @@ fun SettingsScreen(
                         }
                     }
                     "appearance" -> {
-                        Text("Цветовая тема", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 8.dp))
+                        Text("Цветовая тема", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                         
-                        var localThemeState by remember(pinkTheme) { mutableStateOf(pinkTheme) }
-                        
-                        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                            SegmentedButton(
-                                selected = !localThemeState,
-                                onClick = { 
-                                    localThemeState = false
-                                    onThemeChange(false) 
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("BLUE") }
-                            SegmentedButton(
-                                selected = localThemeState,
-                                onClick = { 
-                                    localThemeState = true
-                                    onThemeChange(true) 
-                                },
-                                shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("ROSE") }
-                        }
+                        ThemePicker(theme, onThemeChange)
                     }
                     "data" -> {
                         var cloudBackupStatus by remember { mutableStateOf<String?>(null) }
@@ -2491,7 +2514,7 @@ fun SettingsScreen(
                             }
                         }
 
-                        Text("Локальное резервное копирование", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
+                        Text("Локальное резервное копирование", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
                         Text(
                             "Сохраните ваши колоды и переписки в файл .zip.",
                             style = MaterialTheme.typography.bodySmall,
@@ -2499,20 +2522,20 @@ fun SettingsScreen(
                             modifier = Modifier.padding(bottom = 16.dp)
                         )
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { 
+                            GlassButton(onClick = {
                                 val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
                                 exportLauncher.launch("catcards_backup_$date.zip") 
                             }, modifier = Modifier.weight(1f)) {
                                 Text("Экспорт")
                             }
-                            OutlinedButton(onClick = { importLauncher.launch("application/zip") }, modifier = Modifier.weight(1f)) {
+                            GlassOutlinedButton(onClick = { importLauncher.launch("application/zip") }, modifier = Modifier.weight(1f)) {
                                 Text("Импорт")
                             }
                         }
                         
                         Spacer(modifier = Modifier.height(24.dp))
                         
-                        Text("Облачный бэкап (Google Диск)", style = MaterialTheme.typography.labelMedium, color = Color.Gray, modifier = Modifier.padding(bottom = 4.dp))
+                        Text("Облачный бэкап (Google Диск)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
                         Text(
                             "Автоматически сохранять данные в скрытую папку приложения на Google Диске.",
                             style = MaterialTheme.typography.bodySmall,
@@ -2553,10 +2576,10 @@ fun SettingsScreen(
                             }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Button(onClick = { performCloudBackup() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
+                            GlassButton(onClick = { performCloudBackup() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
                                 Text("В облако")
                             }
-                            OutlinedButton(onClick = { performCloudRestore() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
+                            GlassOutlinedButton(onClick = { performCloudRestore() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
                                 Text("Из облака")
                             }
                         }
@@ -2582,11 +2605,15 @@ fun SettingsScreen(
     
     if (showRenameDialog) {
         AlertDialog(
-            onDismissRequest = { if (!isRenaming) showRenameDialog = false },
+            modifier = Modifier.dialogGlass(),
+            containerColor = Color.Transparent,
+            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { if (!isRenaming) showRenameDialog = false },
             title = { Text("Сменить ник") },
             text = {
                 Column {
                     OutlinedTextField(
+                        colors = glassFieldColors(),
+                        shape = RoundedCornerShape(20.dp),
                         value = newNickname,
                         onValueChange = { newValue ->
                             if (newValue.all { it in 'a'..'z' || it in 'A'..'Z' || it in '0'..'9' || it == '_' }) {
@@ -2601,7 +2628,7 @@ fun SettingsScreen(
                     Text(
                         "Используйте только латинские буквы, цифры и знак подчеркивания",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.Gray,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp)
                     )
                     renameError?.let {
@@ -2783,8 +2810,8 @@ fun ChatDetailScreen(
             Modifier.fillMaxWidth().padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(onClick = onBack) {
-                Text("←", fontSize = 24.sp)
+            GlassIconButton(onClick = onBack) {
+                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
             }
             Spacer(Modifier.width(8.dp))
             Row(
@@ -2818,27 +2845,32 @@ fun ChatDetailScreen(
                     horizontalArrangement = if (msg.isFromMe) Arrangement.End else Arrangement.Start,
                     verticalAlignment = Alignment.Bottom
                 ) {
+                    val messageShape = RoundedCornerShape(
+                        topStart = 20.dp, topEnd = 20.dp,
+                        bottomStart = if (msg.isFromMe) 20.dp else 5.dp,
+                        bottomEnd = if (msg.isFromMe) 5.dp else 20.dp
+                    )
                     if (msg.text.startsWith("DECK:::")) {
                         val parts = msg.text.split(":::")
                         val deckName = parts.getOrNull(1) ?: "Колода"
                         val cardCount = parts.getOrNull(2) ?: "0"
                         var isDownloading by remember { mutableStateOf(false) }
 
-                        Card(
+                        GlassCard(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (msg.isFromMe) MaterialTheme.colorScheme.primaryContainer 
                                                  else MaterialTheme.colorScheme.surfaceVariant
                             ),
-                            shape = RoundedCornerShape(12.dp),
+                            shape = messageShape,
                             modifier = Modifier.widthIn(max = 280.dp)
                         ) {
                             Column(modifier = Modifier.padding(12.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Text("🎴", fontSize = 28.sp)
+                                    GlassIcon(Icons.Default.ViewCarousel, null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
                                         Text(text = "Колода «$deckName»", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                        Text(text = "$cardCount карточек", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                                        Text(text = "$cardCount карточек", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 
@@ -2846,7 +2878,7 @@ fun ChatDetailScreen(
 
                                 if (!msg.isFromMe && !isAlreadyDownloaded) {
                                     Spacer(Modifier.height(8.dp))
-                                    Button(
+                                    GlassButton(
                                         onClick = {
                                             isDownloading = true
                                             downloadSpecificSharedDeck(
@@ -2878,18 +2910,18 @@ fun ChatDetailScreen(
                                     text = formatMessageTime(msg.timestamp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.align(Alignment.End).padding(top = 4.dp)
                                 )
                             }
                         }
                     } else {
-                        Card(
+                        GlassCard(
                             colors = CardDefaults.cardColors(
                                 containerColor = if (msg.isFromMe) MaterialTheme.colorScheme.primaryContainer 
                                                  else MaterialTheme.colorScheme.surfaceVariant
                             ),
-                            shape = RoundedCornerShape(12.dp)
+                            shape = messageShape
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                                 Text(msg.text)
@@ -2897,7 +2929,7 @@ fun ChatDetailScreen(
                                     text = formatMessageTime(msg.timestamp),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontSize = 10.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
                                 )
                             }
@@ -2914,6 +2946,8 @@ fun ChatDetailScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
+                    colors = glassFieldColors(),
+                    shape = RoundedCornerShape(20.dp),
                     value = messageText,
                     onValueChange = { 
                         if (it.length <= 500) {
@@ -2934,7 +2968,7 @@ fun ChatDetailScreen(
                 Spacer(Modifier.width(8.dp))
 
                 if (messageText.isBlank()) {
-                    OutlinedButton(
+                    GlassOutlinedButton(
                         onClick = { showSendDeckDialog = true },
                         modifier = Modifier.padding(bottom = 20.dp)
                     ) {
@@ -2943,7 +2977,7 @@ fun ChatDetailScreen(
                     Spacer(Modifier.width(4.dp))
                 }
 
-                Button(
+                GlassButton(
                     onClick = {
                         if (messageText.isNotBlank() && currentNickname != null) {
                             // 1. Сохраняем локально у себя
@@ -2975,7 +3009,7 @@ fun ChatDetailScreen(
                     enabled = messageText.isNotBlank(),
                     modifier = Modifier.padding(bottom = 20.dp)
                 ) {
-                    Text(">", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    GlassIcon(Icons.AutoMirrored.Filled.Send, "Отправить")
                 }
             }
         }
@@ -3119,7 +3153,7 @@ fun ChatScreen(
             if (users.isEmpty()) {
                 Text(
                     "У вас пока нет друзей в чате. Отправьте запрос из своего профиля, чтобы начать общаться!",
-                    color = Color.Gray,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(32.dp)
                 )
@@ -3133,12 +3167,12 @@ fun ChatScreen(
                         val localLastTs = remember(user, inboxSnapshot) { loadChatHistory(context, user).lastOrNull()?.timestamp }
                         val displayTime = listOfNotNull(unreadLastTs, localLastTs).maxOrNull()
 
-                        Card(
+                        GlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
                                 .clickable { selectedChatUser = user },
-                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(.72f))
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth().padding(12.dp),
@@ -3163,7 +3197,7 @@ fun ChatScreen(
                                         Text(
                                             text = formatMessageTime(displayTime),
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color.Gray,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.padding(bottom = 4.dp)
                                         )
                                     }
@@ -3329,7 +3363,9 @@ private fun DeveloperDialog(onDismiss: () -> Unit) {
     // Вложенный диалог для подтверждения удаления
     if (userToDelete != null) {
         AlertDialog(
-            onDismissRequest = { userToDelete = null },
+            modifier = Modifier.dialogGlass(),
+            containerColor = Color.Transparent,
+            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { userToDelete = null },
             title = { Text("Удалить пользователя?") },
             text = { Text("Вы действительно хотите удалить пользователя $userToDelete и все его данные из БД?") },
             confirmButton = {
@@ -3356,7 +3392,9 @@ private fun DeveloperDialog(onDismiss: () -> Unit) {
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        modifier = Modifier.dialogGlass(),
+        containerColor = Color.Transparent,
+        textContentColor = MaterialTheme.colorScheme.onSurface,        onDismissRequest = onDismiss,
         title = { Text("Режим разработчика") },
         text = {
             Column {
@@ -3375,7 +3413,7 @@ private fun DeveloperDialog(onDismiss: () -> Unit) {
 
                 LazyColumn(modifier = Modifier.height(240.dp)) {
                     items(users.toList()) { (user, activity) ->
-                        Card(
+                        GlassCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(vertical = 4.dp)
@@ -3408,7 +3446,7 @@ private fun DeveloperDialog(onDismiss: () -> Unit) {
                     }
                 }
 
-                Button(
+                GlassButton(
                     onClick = { picker.launch("text/*") },
                     enabled = selectedUser != null,
                     modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
@@ -3498,8 +3536,8 @@ fun ComboAnimationOverlay(amount: Int, onDismiss: () -> Unit) {
 
 @Composable
 fun FlashcardApp(
-    pinkTheme: Boolean,
-    onThemeChange: (Boolean) -> Unit,
+    theme: AppTheme,
+    onThemeChange: (AppTheme) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -3557,13 +3595,6 @@ fun FlashcardApp(
         }
     }
     
-    // Получаем текущую тему и функцию ее изменения из контекста, 
-    // чтобы передать их в BottomTools, который теперь будет жить здесь
-    val prefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
-    var pinkTheme by remember {
-        mutableStateOf(prefs.getBoolean("is_pink_theme", false))
-    }
-
     // Слушатель уведомлений от разработчика
     val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString(NICKNAME_KEY, null)
     LaunchedEffect(nickname) {
@@ -3764,7 +3795,9 @@ fun FlashcardApp(
 
     if (showExitConfirmationDialog) {
         AlertDialog(
-            onDismissRequest = { showExitConfirmationDialog = false },
+            modifier = Modifier.dialogGlass(),
+            containerColor = Color.Transparent,
+            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { showExitConfirmationDialog = false },
             title = { Text("Выйти из тренировки?") },
             text = { Text("Ваш текущий прогресс будет сохранен. Вы сможете продолжить обучение позже.") },
             confirmButton = {
@@ -3801,52 +3834,21 @@ fun FlashcardApp(
 
     if (activeSession == null) {
         Scaffold(
+            containerColor = Color.Transparent,
             bottomBar = {
-                NavigationBar {
-                    NavigationBarItem(
-                        selected = currentTab == MainTab.PROFILE,
-                        onClick = { currentTab = MainTab.PROFILE },
-                        icon = { Icon(Icons.Filled.Person, contentDescription = "Профиль") },
-                        label = { Text("Профиль") }
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == MainTab.DECKS,
-                        onClick = { currentTab = MainTab.DECKS },
-                        icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Колоды") },
-                        label = { Text("Колоды") }
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == MainTab.SETTINGS,
-                        onClick = { currentTab = MainTab.SETTINGS },
-                        icon = { Icon(Icons.Filled.Settings, contentDescription = "Настройки") },
-                        label = { Text("Настройки") }
-                    )
-                    NavigationBarItem(
-                        selected = currentTab == MainTab.CHAT,
-                        onClick = { currentTab = MainTab.CHAT },
-                        icon = {
-                            Box {
-                                Icon(Icons.Filled.Email, contentDescription = "Чат")
-                                if (hasUnreadChatMessages) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(8.dp)
-                                            .background(Color.Red, CircleShape)
-                                            .align(Alignment.TopEnd)
-                                    )
-                                }
-                            }
-                        },
-                        label = { Text("Чат") }
-                    )
-                }
+                AppDock(currentTab, hasUnreadChatMessages) { currentTab = it }
             }
         ) { paddingValues ->
-            Box(modifier = modifier.padding(paddingValues).fillMaxSize()) {
+            val behindDock = currentTab == MainTab.DECKS && Build.VERSION.SDK_INT >= 31 &&
+                LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
+            val dockHeight = if (behindDock) paddingValues.calculateBottomPadding() else 0.dp
+            val screen = if (behindDock) modifier.frostDock(dockHeight) else modifier.padding(paddingValues)
+            Box(modifier = screen.fillMaxSize()) {
                 when (currentTab) {
                     MainTab.PROFILE -> ProfileScreen(blocks = blocks)
                     MainTab.DECKS -> {
                         BlockSelectionScreen(
+                            dockHeight = dockHeight,
                             blocks = blocks,
                             isReverseMode = isReverseMode,
                             onModeChange = { isReverseMode = it },
@@ -3871,7 +3873,7 @@ fun FlashcardApp(
                     }
                     MainTab.SETTINGS -> {
                         SettingsScreen(
-                            pinkTheme = pinkTheme,
+                            theme = theme,
                             onThemeChange = onThemeChange
                         )
                     }
@@ -3955,16 +3957,17 @@ fun FlashcardApp(
         var selectedMode by remember { mutableStateOf(StudyMode.SWIPE) }
 
         Dialog(onDismissRequest = { blockForDialog = null }) {
-            Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+            GlassCard(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(32.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Column(
-                    modifier = Modifier.padding(24.dp),
+                    modifier = Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
+                    Text("Карточек  ·  ${latestBlock.cards.size}", color = MaterialTheme.colorScheme.primary,
+                        fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
                     Text(
                         text = latestBlock.name,
                         style = MaterialTheme.typography.headlineSmall,
@@ -3982,6 +3985,7 @@ fun FlashcardApp(
                             }
                             SegmentedButton(
                                 selected = selectedMode == mode,
+                                icon = {},
                                 onClick = { selectedMode = mode },
                                 shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
                                 modifier = Modifier.weight(1f)
@@ -3989,8 +3993,18 @@ fun FlashcardApp(
                         }
                     }
 
+                    Text(
+                        when (selectedMode) {
+                            StudyMode.SWIPE -> "Переверните карточку и смахните её влево или вправо."
+                            StudyMode.TILES -> "Найдите пары слов и переводов."
+                            StudyMode.INPUT -> "Введите перевод и проверьте ответ."
+                        },
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     if (pausedForBlock != null) {
-                        Button(
+                        GlassButton(
                             onClick = {
                                 pausedForBlock.deferredErrorCards.forEach { it.isKnown = null }
                                 pausedForBlock.deferredErrorCards = emptyList()
@@ -4017,7 +4031,7 @@ fun FlashcardApp(
                         ) { Text("Продолжить (${pausedForBlock.progressLabel()})") }
                     }
 
-                    Button(
+                    GlassButton(
                         onClick = {
                             latestBlock.cards.forEach { it.isKnown = null }
                             saveBlocksToStorage(context, blocks)
@@ -4029,7 +4043,7 @@ fun FlashcardApp(
                     ) { Text("Всю колоду с начала") }
 
                     if (mistakesCount > 0) {
-                        Button(
+                        GlassOutlinedButton(
                             onClick = {
                                 val mistakes = latestBlock.cards.filter { it.isKnown == false }.shuffled()
                                 mistakes.forEach { it.isKnown = null }
@@ -4051,7 +4065,7 @@ fun FlashcardApp(
                     TextButton(
                         onClick = { blockForDialog = null },
                         modifier = Modifier.fillMaxWidth()
-                    ) { Text("Отмена", color = Color.Gray) }
+                    ) { Text("Отмена", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
             }
         }
@@ -4107,6 +4121,7 @@ fun FlashcardApp(
 
 @Composable
 fun BlockSelectionScreen(
+    dockHeight: Dp = 0.dp,
     blocks: List<FlashcardBlock>,
     isReverseMode: Boolean,
     onModeChange: (Boolean) -> Unit,
@@ -4127,140 +4142,70 @@ fun BlockSelectionScreen(
     var blockToRename by remember { mutableStateOf<FlashcardBlock?>(null) }
     var newBlockName by remember { mutableStateOf("") }
 
+    val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+        .getString(NICKNAME_KEY, null)
+    val c = MaterialTheme.colorScheme
     val headerControls = @Composable {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Button(
-                    onClick = onImportClick,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Импорт (.csv)", textAlign = TextAlign.Center, maxLines = 1, fontSize = 12.sp)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Brand()
+                Column(Modifier.weight(1f)) {
+                    Text("CatCards", style = MaterialTheme.typography.titleLarge)
+                    Text(nickname?.let { "@$it" } ?: "Гость", maxLines = 1, fontSize = 12.sp, color = c.onSurfaceVariant)
                 }
-
-                Box(modifier = Modifier.weight(1f)) {
-                    Button(
-                        onClick = onDownloadClick,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text("Из облака", textAlign = TextAlign.Center, maxLines = 1, fontSize = 12.sp)
+                TextButton(onClick = onImportClick, modifier = Modifier.glass(30)) {
+                    GlassIcon(Icons.Default.UploadFile, "Импорт CSV", Modifier.size(18.dp))
+                    Text(" .csv")
+                }
+                Box {
+                    GlassIconButton(onClick = onDownloadClick) {
+                        GlassIcon(Icons.Default.CloudDownload, "Загрузить из облака")
                     }
                     if (availableCloudDecks > 0) {
-                        Text(
-                            text = availableCloudDecks.toString(),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .background(MaterialTheme.colorScheme.error, MaterialTheme.shapes.small)
-                                .padding(horizontal = 7.dp, vertical = 2.dp),
-                            color = MaterialTheme.colorScheme.onError,
-                            fontWeight = FontWeight.Bold
-                        )
+                        Text("$availableCloudDecks", Modifier.align(Alignment.TopEnd).background(c.error, CircleShape)
+                            .padding(horizontal = 5.dp), color = c.onError, fontSize = 11.sp)
                     }
                 }
             }
-
-            Text(
-                text = "Выберите колоду",
-                style = if (isLandscape) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Text(
-                text = "/ᐠ - ˕ -マ",
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f),
-                modifier = Modifier.padding(bottom = 8.dp)
-            )
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(bottom = 12.dp)
-            ) {
-                Text(
-                    text = "Рус -> Англ",
-                    color = if (isReverseMode) MaterialTheme.colorScheme.primary else Color.Gray,
-                    fontWeight = if (isReverseMode) FontWeight.Bold else FontWeight.Normal
-                )
-                Switch(
-                    checked = !isReverseMode,
-                    onCheckedChange = { onModeChange(!it) },
-                    modifier = Modifier.padding(horizontal = 10.dp)
-                )
-                Text(
-                    text = "Англ -> Рус",
-                    color = if (!isReverseMode) MaterialTheme.colorScheme.primary else Color.Gray,
-                    fontWeight = if (!isReverseMode) FontWeight.Bold else FontWeight.Normal
-                )
+            Counters(listOf("За сегодня", "Карточки", "Колоды"),
+                listOf(learnedToday, blocks.sumOf { it.cards.size }, blocks.size))
+            Row(Modifier.glass(32).clickable { onModeChange(!isReverseMode) }
+                .padding(horizontal = 20.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Text("Оригинал", color = if (isReverseMode) c.primary else c.onSurfaceVariant)
+                GlassIcon(Icons.Default.SwapHoriz, "Сменить направление", tint = c.primary)
+                Text("Перевод", color = if (!isReverseMode) c.primary else c.onSurfaceVariant)
             }
-        }
-    }
-
-    val footerStats = @Composable {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
-            Text(
-                text = "Выучено за сегодня: $learnedToday",
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 13.dp, bottom = 2.dp),
-                textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.titleMedium
-            )
-
-            Text(
-                text = "Created by scwls",
-                fontSize = 10.sp,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f),
-                modifier = Modifier.align(Alignment.End).padding(top = 2.dp)
-            )
+            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text("Ваши колоды", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text("Всего  ${blocks.size}", color = c.onSurfaceVariant, fontSize = 12.sp)
+            }
         }
     }
 
     val listContent = @Composable { listModifier: Modifier ->
         LazyColumn(
             modifier = listModifier,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = dockHeight),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            if (!isLandscape) item { headerControls() }
+            if (blocks.isEmpty()) item {
+                Text("Импортируйте CSV или загрузите колоду из облака", Modifier.fillMaxWidth().glass().padding(24.dp),
+                    textAlign = TextAlign.Center, color = c.onSurfaceVariant)
+            }
             items(
                 items = blocks,
                 key = { block -> System.identityHashCode(block) }
             ) { block ->
                 val correctCount = block.cards.count { it.isKnown == true }
                 val wrongCount = block.cards.count { it.isKnown == false }
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = { onBlockSelected(block) },
-                                onLongPress = { blockForAction = block }
-                            )
-                        },
-                    elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(88.dp).padding(16.dp)
-                    ) {
-                        Text(
-                            text = block.name,
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.align(Alignment.CenterStart).padding(end = 72.dp)
-                        )
-                        Text(
-                            text = "${block.cards.size} карточек",
-                            fontSize = 12.sp,
-                            color = Color.Gray,
-                            modifier = Modifier.align(Alignment.TopEnd)
-                        )
-                        Text(
-                            text = "Верно: $correctCount · Ошибки: $wrongCount",
-                            fontSize = 12.sp,
-                            color = Color.Gray,
-                            modifier = Modifier.align(Alignment.BottomStart)
-                        )
-                    }
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).combinedClickable(
+                    onClick = { onBlockSelected(block) },
+                    onLongClick = { blockForAction = block }
+                )) {
+                    DeckSummary(block, correctCount, wrongCount)
                 }
             }
         }
@@ -4277,7 +4222,7 @@ fun BlockSelectionScreen(
             ) {
                 headerControls()
                 Spacer(modifier = Modifier.weight(1f))
-                footerStats()
+
             }
             listContent(Modifier.weight(0.55f).fillMaxHeight())
         }
@@ -4286,15 +4231,13 @@ fun BlockSelectionScreen(
             modifier = modifier.fillMaxSize().padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            headerControls()
             listContent(Modifier.weight(1f))
-            footerStats()
         }
     }
         
         if (blockForAction != null) {
             Dialog(onDismissRequest = { blockForAction = null }) {
-                Card(
+                GlassCard(
                     modifier = Modifier.fillMaxWidth().padding(16.dp),
                     shape = RoundedCornerShape(16.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
@@ -4311,7 +4254,7 @@ fun BlockSelectionScreen(
                             modifier = Modifier.padding(bottom = 16.dp),
                             textAlign = TextAlign.Center
                         )
-                        Button(
+                        GlassButton(
                             onClick = {
                                 blockToRename = blockForAction
                                 newBlockName = blockForAction!!.name
@@ -4319,7 +4262,7 @@ fun BlockSelectionScreen(
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
                         ) { Text("Переименовать") }
-                        Button(
+                        GlassButton(
                             onClick = {
                                 blockToDelete = blockForAction
                                 blockForAction = null
@@ -4330,7 +4273,7 @@ fun BlockSelectionScreen(
                         TextButton(
                             onClick = { blockForAction = null },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Отмена", color = Color.Gray) }
+                        ) { Text("Отмена", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
@@ -4338,10 +4281,14 @@ fun BlockSelectionScreen(
 
         if (blockToRename != null) {
             AlertDialog(
-                onDismissRequest = { blockToRename = null },
+                modifier = Modifier.dialogGlass(),
+                containerColor = Color.Transparent,
+                textContentColor = MaterialTheme.colorScheme.onSurface,                onDismissRequest = { blockToRename = null },
                 title = { Text("Переименовать колоду") },
                 text = {
                     OutlinedTextField(
+                        colors = glassFieldColors(),
+                        shape = RoundedCornerShape(20.dp),
                         value = newBlockName,
                         onValueChange = { newBlockName = it },
                         singleLine = true,
@@ -4362,7 +4309,9 @@ fun BlockSelectionScreen(
 
         if (blockToDelete != null) {
             AlertDialog(
-                onDismissRequest = { blockToDelete = null },
+                modifier = Modifier.dialogGlass(),
+                containerColor = Color.Transparent,
+                textContentColor = MaterialTheme.colorScheme.onSurface,                onDismissRequest = { blockToDelete = null },
                 title = { Text("Удалить колоду?") },
                 text = { Text("Вы действительно хотите удалить колоду «${blockToDelete!!.name}»? Это действие нельзя отменить.") },
                 confirmButton = {
@@ -4396,7 +4345,7 @@ private fun MistakesButton(
     )
 
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Button(
+        GlassButton(
             onClick = {
                 sent = false
                 onClick { sent = true }
@@ -4412,7 +4361,7 @@ private fun MistakesButton(
         AnimatedVisibility(visible = sent) {
             Text(
                 text = "Ответы высланы",
-                color = Color(0xFF2E7D32),
+                color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp)
             )
@@ -4438,17 +4387,10 @@ fun FlashcardScreen(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Button(onClick = onBack) { Text("<- Назад") }
-            Text("🌟 $currentXp XP", fontWeight = FontWeight.Bold, color = Color(0xFFFFB300), style = MaterialTheme.typography.titleMedium)
-        }
+        StudyHeader("СВАЙПЫ", remember(currentCards, currentIndex) { studyScores(currentCards) }, currentXp, onBack)
 
         Column(
-            modifier = Modifier.fillMaxWidth().weight(1f),
+            modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -4480,8 +4422,8 @@ fun FlashcardScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "<- Не знаю", color = Color.Gray, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text(text = "Знаю ->", color = Color.Gray, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(text = "← Не знаю", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(text = "Знаю →", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             } else {
                 val correctCount = currentCards.count { it.isKnown == true }
@@ -4495,7 +4437,7 @@ fun FlashcardScreen(
                         onClick = { onExportErrors(currentCards.filter { it.isKnown == false }, session.title, it) },
                         modifier = Modifier.padding(top = 16.dp)
                     )
-                    Button(
+                    GlassButton(
                         onClick = {
                             currentCards = currentCards.filter { it.isKnown == false }.onEach { it.isKnown = null }.shuffled()
                             session.cards = currentCards
@@ -4507,7 +4449,7 @@ fun FlashcardScreen(
                     ) { Text("Доучить неизвестные слова") }
                 }
 
-                Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
+                GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
             }
         }
     }
@@ -4523,7 +4465,7 @@ fun FlashcardUI(
 ) {
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
     val cardHeight = if (isLandscape) 180.dp else 300.dp
-    val cardPadding = if (isLandscape) 12.dp else 32.dp
+    val cardPadding = if (isLandscape) 6.dp else 18.dp
 
     var isFlipped by remember { mutableStateOf(false) }
     var offsetX by remember { mutableStateOf(0f) }
@@ -4543,15 +4485,15 @@ fun FlashcardUI(
 
     val defaultColor = if (isFlipped) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.primaryContainer
     val targetColor = when {
-        offsetX > 0 -> Color(0xFF81C784)
-        offsetX < 0 -> Color(0xFFE57373)
+        offsetX > 0 -> MaterialTheme.colorScheme.tertiary.copy(alpha = .24f)
+        offsetX < 0 -> MaterialTheme.colorScheme.error.copy(alpha = .25f)
         else -> defaultColor
     }
 
     val dragFraction = min(abs(offsetX) / 300f, 0.8f)
     val backgroundColor = lerp(defaultColor, targetColor, dragFraction)
 
-    Card(
+    GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(cardPadding)
@@ -4559,6 +4501,7 @@ fun FlashcardUI(
             .onSizeChanged { cardWidthPx = it.width }
             .graphicsLayer {
                 translationX = offsetX
+                rotationZ = offsetX / 45f
             }
             .clickable { isFlipped = !isFlipped }
             .pointerInput(isFlipped) {
@@ -4588,22 +4531,28 @@ fun FlashcardUI(
                     )
                 }
             },
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor)
+        shape = RoundedCornerShape(32.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(.36f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawVerticalScrollbar(scrollState),
+            modifier = Modifier.fillMaxSize().background(Brush.verticalGradient(
+                listOf(backgroundColor.copy(alpha = .55f), MaterialTheme.colorScheme.surface.copy(.14f))
+            )).drawVerticalScrollbar(scrollState),
             contentAlignment = Alignment.Center
         ) {
+            Text(if (isFlipped) "ПЕРЕВОД" else "КАРТОЧКА", Modifier.align(Alignment.TopCenter).padding(14.dp),
+                fontSize = 11.sp, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.primary)
+            Text(if (isFlipped) "Смахните влево или вправо" else "Нажмите, чтобы перевернуть",
+                Modifier.align(Alignment.BottomCenter).padding(12.dp), fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(
                 text = textToShow,
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
-                    .padding(16.dp)
+                    .padding(horizontal = 16.dp, vertical = 48.dp)
                     .verticalScroll(scrollState)
             )
         }
@@ -4628,12 +4577,8 @@ fun TilesScreen(
     val chunks = remember(currentCards) { currentCards.chunked(4) }
 
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (!isLandscape) {
-            Row(modifier = Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Button(onClick = onBack) { Text("<- Назад") }
-                Text("🌟 $currentXp XP", fontWeight = FontWeight.Bold, color = Color(0xFFFFB300), style = MaterialTheme.typography.titleMedium)
-            }
-        }
+        var scores by remember(currentCards, roundId) { mutableStateOf(studyScores(currentCards)) }
+        StudyHeader("ПЛИТОЧКИ", scores, currentXp, onBack)
 
         if (currentChunkIndex < chunks.size) {
             val currentChunk = chunks[currentChunkIndex]
@@ -4667,6 +4612,7 @@ fun TilesScreen(
                         errorRightIds = errorRightIds + rightId
                     }
                     
+                    scores = studyScores(currentCards)
                     selectedLeftId = null
                     selectedRightId = null
                     
@@ -4680,29 +4626,12 @@ fun TilesScreen(
                 }
             }
 
-            if (isLandscape) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Button(onClick = onBack) { Text("<- Назад") }
-                    Text(
-                        text = "Найдите пары (${currentChunkIndex + 1}/${chunks.size}):",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Text("🌟 $currentXp XP", fontWeight = FontWeight.Bold, color = Color(0xFFFFB300), style = MaterialTheme.typography.titleMedium)
-                }
-            }
-
             Column(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = if (isLandscape) Arrangement.Center else Arrangement.Top
             ) {
                 if (!isLandscape) {
-                    Spacer(modifier = Modifier.weight(0.3f))
                     Text(
                         text = "Найдите пары (${currentChunkIndex + 1}/${chunks.size}):",
                         modifier = Modifier.padding(bottom = 24.dp),
@@ -4801,7 +4730,7 @@ fun TilesScreen(
                         }
                     }
                 } else {
-                    Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Row(modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                         Column(modifier = Modifier.weight(1f)) {
                             leftItems.forEach { item ->
                                 val text = if (isReverseMode) item.card.back else item.card.front
@@ -4839,7 +4768,6 @@ fun TilesScreen(
                         }
                     }
                     
-                    Spacer(modifier = Modifier.weight(1f))
                 }
             }
         } else {
@@ -4854,7 +4782,7 @@ fun TilesScreen(
                         onClick = { onExportErrors(currentCards.filter { it.isKnown == false }, session.title, it) },
                         modifier = Modifier.padding(top = 16.dp)
                     )
-                    Button(
+                    GlassButton(
                         onClick = {
                             currentCards = currentCards.filter { it.isKnown == false }.onEach { it.isKnown = null }.shuffled()
                             session.cards = currentCards
@@ -4866,7 +4794,7 @@ fun TilesScreen(
                         modifier = Modifier.padding(top = 16.dp)
                     ) { Text("Доучить неизвестные слова") }
                 }
-                Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
+                GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
             }
         }
     }
@@ -4890,40 +4818,39 @@ fun TypingScreen(
     // сразу помечаем её как submitted, чтобы не давать вводить заново
     var submitted by remember(currentIndex) { mutableStateOf(card?.isKnown != null) }
 
-    Column(modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Button(onClick = onBack) { Text("<- Назад") }
-            Text("🌟 $currentXp XP", fontWeight = FontWeight.Bold, color = Color(0xFFFFB300), style = MaterialTheme.typography.titleMedium)
-        }
+    Column(modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+        StudyHeader("ВВОД", remember(currentIndex, submitted) { studyScores(session.cards) }, currentXp, onBack)
         if (card != null) {
             val prompt = if (isReverseMode) card.back else card.front
             val expected = if (isReverseMode) card.front else card.back
-            Text("${session.title}: ${currentIndex + 1} / ${session.cards.size}")
+            Text("${session.title}  ·  ${currentIndex + 1} / ${session.cards.size}", maxLines = 1, modifier = Modifier.padding(horizontal = 16.dp))
             Column(
-                modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                modifier = Modifier.weight(1f).fillMaxWidth().padding(16.dp).verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                Spacer(modifier = Modifier.weight(0.5f))
                 
                 Text(
                     text = prompt, 
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, 
                     textAlign = TextAlign.Center,
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 16.dp)
+                    modifier = Modifier.fillMaxWidth().lens(28, MaterialTheme.colorScheme.primary).padding(28.dp)
                 )
-                
+                Spacer(Modifier.height(20.dp))
                 OutlinedTextField(
+                    colors = glassFieldColors(),
+                    shape = RoundedCornerShape(20.dp),
                     value = answer,
                     onValueChange = { if (!submitted) answer = it },
                     label = { Text("Введите перевод") },
                     singleLine = true,
                     enabled = !submitted,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp)
+                    modifier = Modifier.fillMaxWidth()
                 )
                 if (submitted) {
                     val resultColor by animateColorAsState(
-                        if (card.isKnown == true) Color(0xFF2E7D32) else Color(0xFFC62828),
+                        if (card.isKnown == true) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error,
                         label = "answer_result_color"
                     )
                     Text(
@@ -4935,7 +4862,6 @@ fun TypingScreen(
                     )
                 }
                 
-                Spacer(modifier = Modifier.weight(1f))
             }
             
             if (!submitted) {
@@ -4943,7 +4869,7 @@ fun TypingScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 24.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    OutlinedButton(
+                    GlassOutlinedButton(
                         onClick = {
                             card.isKnown = false
                             submitted = true
@@ -4956,7 +4882,7 @@ fun TypingScreen(
                         modifier = Modifier.weight(1f)
                     ) { Text("Не знаю") }
                     
-                    Button(
+                    GlassButton(
                         onClick = {
                             val correct = answer.trim().equals(expected.trim(), ignoreCase = true)
                             card.isKnown = correct
@@ -4971,7 +4897,7 @@ fun TypingScreen(
                     ) { Text("Проверить") }
                 }
             } else {
-                Button(
+                GlassButton(
                     onClick = {
                         currentIndex++
                         // session.currentPosition = currentIndex // Убрал отсюда, так как мы уже сохранили это при ответе
@@ -4988,7 +4914,7 @@ fun TypingScreen(
                     modifier = Modifier.padding(top = 16.dp)
                 )
             }
-            Button(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
+            GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
         }
     }
 }
@@ -5042,9 +4968,9 @@ fun TileButton(
     
     val backgroundColor = when {
         isSplit -> Color.Transparent // Цвет зададим через градиент внутри
-        isMatched -> Color(0xFF81C784)
+        isMatched -> MaterialTheme.colorScheme.tertiary.copy(alpha = .24f)
         isSelected -> MaterialTheme.colorScheme.primaryContainer
-        isError -> Color(0xFFE57373)
+        isError -> MaterialTheme.colorScheme.error.copy(alpha = .25f)
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
 
@@ -5059,12 +4985,18 @@ fun TileButton(
     val baseCardModifier = if (isLandscape) {
         Modifier.fillMaxWidth().fillMaxHeight().padding(vertical = 3.dp)
     } else {
-        Modifier.fillMaxWidth().height(100.dp).padding(vertical = 8.dp)
+        Modifier.fillMaxWidth().height(112.dp).padding(vertical = 6.dp)
     }
 
-    Card(
+    GlassCard(
         modifier = modifier.then(baseCardModifier).clickable(enabled = !isDisabled, onClick = onClick),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
+        border = BorderStroke(1.dp, when {
+            isMatched -> MaterialTheme.colorScheme.tertiary
+            isSelected -> MaterialTheme.colorScheme.primary
+            isError -> MaterialTheme.colorScheme.error
+            else -> MaterialTheme.colorScheme.onSurface.copy(.15f)
+        }),
+        colors = CardDefaults.cardColors(containerColor = backgroundColor, contentColor = MaterialTheme.colorScheme.onSurface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         val baseModifier = Modifier.fillMaxSize()
@@ -5073,10 +5005,10 @@ fun TileButton(
             baseModifier.then(
                 Modifier.background(
                     Brush.horizontalGradient(
-                        0.0f to Color(0xFFE57373),
-                        0.5f to Color(0xFFE57373),
-                        0.5f to Color(0xFF81C784),
-                        1.0f to Color(0xFF81C784)
+                        0.0f to MaterialTheme.colorScheme.error.copy(alpha = .25f),
+                        0.5f to MaterialTheme.colorScheme.error.copy(alpha = .25f),
+                        0.5f to MaterialTheme.colorScheme.tertiary.copy(alpha = .24f),
+                        1.0f to MaterialTheme.colorScheme.tertiary.copy(alpha = .24f)
                     )
                 )
             )

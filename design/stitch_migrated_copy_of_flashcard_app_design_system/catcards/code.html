@@ -1,0 +1,737 @@
+<!DOCTYPE html><html lang="ru"><head>
+<meta charset="utf-8">
+<meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+<title>CatCards - Obsidian Flow</title>
+<!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect">
+<link crossorigin href="https://fonts.gstatic.com" rel="preconnect">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700;800&amp;display=swap" rel="stylesheet">
+<!-- Material Symbols Outlined -->
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet">
+<!-- Tailwind CSS CDN -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+  tailwind.config = {
+    darkMode: "class",
+    theme: {
+      extend: {
+        colors: {
+          background: "#030305",
+          surface: "#0c0d12",
+          "surface-container": "#161822",
+          "surface-container-high": "#222533",
+          primary: "#ff82ac",
+          "primary-glow": "rgba(255, 130, 172, 0.38)",
+          "on-surface": "#f1eff7",
+          "on-surface-variant": "#9a99a8",
+          outline: "#555566",
+          emerald: {
+            400: "#34d399",
+            500: "#10b981",
+            600: "#059669"
+          }
+        },
+        fontFamily: {
+          sans: ["\"Plus Jakarta Sans\"", "sans-serif"],
+          mono: ["\"JetBrains Mono\"", "monospace"]
+        }
+      }
+    }
+  }
+</script>
+<style data-stitch-css-vh="f5bcced589ba960a===
+  body {
+    background-color: #000000;
+    color: #f1eff7;
+    font-family: &#39;Plus Jakarta Sans&#39;, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    min-height: max(884px, 100dvh);
+  }
+
+  /* Slashed Zero Typography */
+  .stat-zero {
+    font-family: &#39;JetBrains Mono&#39;, monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: &#34;zero&#34; 1;
+  }
+
+  .glass-card-shell {
+    background: linear-gradient(180deg, rgba(32, 34, 46, 0.82) 0%, rgba(18, 19, 27, 0.94) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Soft pulsing glow ring for matched tiles */
+  .matched-emerald-glow {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(11, 28, 22, 0.75) 100%) !important;
+    border: 1px solid rgba(52, 211, 153, 0.45) !important;
+    box-shadow: inset 0 0 16px rgba(16, 185, 129, 0.22), 0 0 18px rgba(16, 185, 129, 0.28) !important;
+    animation: gentle-glow-pulse 3s infinite ease-in-out;
+  }
+
+  @keyframes gentle-glow-pulse {
+    0%, 100% {
+      box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.18), 0 0 16px rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    50% {
+      box-shadow: inset 0 0 20px rgba(16, 185, 129, 0.32), 0 0 24px rgba(52, 211, 153, 0.42);
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+  }
+
+  /* Match animation explosion &amp; bounce */
+  @keyframes match-pop-bounce {
+    0% {
+      transform: scale(1);
+    }
+    30% {
+      transform: scale(1.07);
+      box-shadow: 0 0 35px rgba(52, 211, 153, 0.85), inset 0 0 20px rgba(52, 211, 153, 0.6);
+      border-color: rgba(110, 231, 183, 1);
+    }
+    60% {
+      transform: scale(0.97);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .animate-match-pop {
+    animation: match-pop-bounce 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* Shake animation for mismatch */
+  @keyframes error-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .animate-shake {
+    animation: error-shake 0.42s ease-in-out forwards;
+    border-color: rgba(255, 100, 100, 0.7) !important;
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.6), inset 0 0 12px rgba(239, 68, 68, 0.4) !important;
+  }
+
+  /* Match Toast Badge Animation */
+  @keyframes badge-float-up {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 15px) scale(0.85);
+    }
+    25% {
+      opacity: 1;
+      transform: translate(-50%, -6px) scale(1.05);
+    }
+    75% {
+      opacity: 1;
+      transform: translate(-50%, -10px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -24px) scale(0.9);
+    }
+  }
+
+  .match-badge-float {
+    animation: badge-float-up 1.25s ease-out forwards;
+  }
+
+  /* Particle sparkles */
+  .sparkle-particle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: #34d399;
+    box-shadow: 0 0 10px #34d399, 0 0 20px #10b981;
+    animation: sparkle-explode 0.75s ease-out forwards;
+  }
+
+  @keyframes sparkle-explode {
+    0% {
+      transform: translate(0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(var(--tx), var(--ty)) scale(0);
+      opacity: 0;
+    }
+  }
+
+  .pill-action-btn {
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.16);
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .press-bounce {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+  }
+  .press-bounce:active {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+">
+  body {
+    background-color: #000000;
+    color: #f1eff7;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    min-height: max(884px, 884px);
+  }
+
+  /* Slashed Zero Typography */
+  .stat-zero {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: slashed-zero tabular-nums;
+    font-feature-settings: "zero" 1;
+  }
+
+  .glass-card-shell {
+    background: linear-gradient(180deg, rgba(32, 34, 46, 0.82) 0%, rgba(18, 19, 27, 0.94) 100%);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.6);
+  }
+
+  /* Soft pulsing glow ring for matched tiles */
+  .matched-emerald-glow {
+    background: linear-gradient(180deg, rgba(16, 185, 129, 0.14) 0%, rgba(11, 28, 22, 0.75) 100%) !important;
+    border: 1px solid rgba(52, 211, 153, 0.45) !important;
+    box-shadow: inset 0 0 16px rgba(16, 185, 129, 0.22), 0 0 18px rgba(16, 185, 129, 0.28) !important;
+    animation: gentle-glow-pulse 3s infinite ease-in-out;
+  }
+
+  @keyframes gentle-glow-pulse {
+    0%, 100% {
+      box-shadow: inset 0 0 14px rgba(16, 185, 129, 0.18), 0 0 16px rgba(16, 185, 129, 0.22);
+      border-color: rgba(52, 211, 153, 0.35);
+    }
+    50% {
+      box-shadow: inset 0 0 20px rgba(16, 185, 129, 0.32), 0 0 24px rgba(52, 211, 153, 0.42);
+      border-color: rgba(52, 211, 153, 0.65);
+    }
+  }
+
+  /* Match animation explosion & bounce */
+  @keyframes match-pop-bounce {
+    0% {
+      transform: scale(1);
+    }
+    30% {
+      transform: scale(1.07);
+      box-shadow: 0 0 35px rgba(52, 211, 153, 0.85), inset 0 0 20px rgba(52, 211, 153, 0.6);
+      border-color: rgba(110, 231, 183, 1);
+    }
+    60% {
+      transform: scale(0.97);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .animate-match-pop {
+    animation: match-pop-bounce 0.65s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  /* Shake animation for mismatch */
+  @keyframes error-shake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+  }
+
+  .animate-shake {
+    animation: error-shake 0.42s ease-in-out forwards;
+    border-color: rgba(255, 100, 100, 0.7) !important;
+    box-shadow: 0 0 22px rgba(239, 68, 68, 0.6), inset 0 0 12px rgba(239, 68, 68, 0.4) !important;
+  }
+
+  /* Match Toast Badge Animation */
+  @keyframes badge-float-up {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, 15px) scale(0.85);
+    }
+    25% {
+      opacity: 1;
+      transform: translate(-50%, -6px) scale(1.05);
+    }
+    75% {
+      opacity: 1;
+      transform: translate(-50%, -10px) scale(1);
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, -24px) scale(0.9);
+    }
+  }
+
+  .match-badge-float {
+    animation: badge-float-up 1.25s ease-out forwards;
+  }
+
+  /* Particle sparkles */
+  .sparkle-particle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    pointer-events: none;
+    background: #34d399;
+    box-shadow: 0 0 10px #34d399, 0 0 20px #10b981;
+    animation: sparkle-explode 0.75s ease-out forwards;
+  }
+
+  @keyframes sparkle-explode {
+    0% {
+      transform: translate(0, 0) scale(1);
+      opacity: 1;
+    }
+    100% {
+      transform: translate(var(--tx), var(--ty)) scale(0);
+      opacity: 0;
+    }
+  }
+
+  .pill-action-btn {
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 1.5px rgba(255, 255, 255, 0.16);
+    transition: all 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .pill-action-btn:active {
+    transform: scale(0.92);
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .press-bounce {
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease;
+  }
+  .press-bounce:active {
+    transform: scale(0.94);
+    opacity: 0.82;
+  }
+
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+</style>
+<meta content="web_standard" name="shell-type">
+</head>
+<body class="min-h-[884px] w-full flex justify-center bg-black overflow-x-hidden" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- Mobile Frame Container (Portrait iOS 393x852 standard) -->
+<div class="relative w-full max-w-[412px] min-h-[884px] bg-black flex flex-col justify-between overflow-hidden shadow-2xl border-x border-white/[0.04]" id="appContainer" data-stitch-vh="min-h-[884px]===min-h-screen">
+<!-- AMBIENT PINK GLOW: Pure black top, radiant soft magenta/pink glow rising from the BOTTOM 35-42% -->
+<div class="absolute inset-0 pointer-events-none z-0 overflow-hidden">
+<!-- Pink bottom radiating spotlight -->
+<div class="absolute -bottom-16 inset-x-0 h-[48%] pointer-events-none" style="background: radial-gradient(100% 80% at 50% 95%, rgba(255, 105, 160, 0.42) 0%, rgba(230, 60, 130, 0.28) 28%, rgba(160, 30, 95, 0.16) 54%, rgba(0, 0, 0, 0) 85%);"></div>
+<div class="absolute -bottom-8 left-1/2 -translate-x-1/2 w-[340px] h-[220px] rounded-full blur-[80px] bg-[#ff6398]/25 pointer-events-none"></div>
+</div>
+<!-- BEGIN: Top Status Bar (Matching reference 9:41 style) -->
+<header class="relative z-20 pt-3 px-8 pb-1 flex justify-between items-center text-xs tracking-tight text-white/80" data-purpose="mobile-status-bar">
+<span class="font-semibold text-[13px] tracking-tight text-white/95">9:41</span>
+<div class="flex items-center space-x-1.5 text-white/85">
+<!-- Cellular signal -->
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M2 22h20V2z"></path>
+</svg>
+<!-- WiFi -->
+<svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+<path d="M12 3c-4.97 0-9.43 2.05-12.63 5.37l1.41 1.41C3.62 7.05 7.55 5.2 12 5.2c4.45 0 8.38 1.85 11.22 4.58l1.41-1.41C21.43 5.05 16.97 3 12 3zm0 4.8c-3.65 0-6.92 1.51-9.27 3.95l1.41 1.41C5.9 11.36 8.78 10 12 10c3.22 0 6.1 1.36 7.86 3.16l1.41-1.41C18.92 9.31 15.65 7.8 12 7.8zm0 4.8c-2.32 0-4.41.97-5.91 2.53l5.91 6.87 5.91-6.87C16.41 13.57 14.32 12.6 12 12.6z"></path>
+</svg>
+<!-- Battery -->
+<div class="w-5 h-2.5 rounded-[4px] border border-white/80 p-0.5 flex items-center">
+<div class="h-full w-3 bg-white/95 rounded-[1.5px]"></div>
+</div>
+</div>
+</header>
+<!-- END: Top Status Bar -->
+<!-- Main Scroll/Content Canvas -->
+<main class="relative z-10 flex-1 px-6 pt-2 pb-24 flex flex-col justify-between overflow-y-auto no-scrollbar w-full max-w-full" data-purpose="app-main-content">
+<div class="flex flex-col w-full flex-1 relative justify-between">
+<!-- Top Navigation & Header Row -->
+<div class="flex items-center justify-between gap-3 px-1 pt-1 pb-1"><button class="press-bounce pill-action-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full text-on-surface text-xs font-semibold tracking-tight shadow-md" onclick="history.back()" style="background: linear-gradient(rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: rgba(255, 255, 255, 0.22) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.35) 0px 4px 12px;"><span class="material-symbols-outlined text-[16px] text-primary">arrow_back</span><span class="text-[12px] font-medium tracking-tight">Назад</span></button><div class="pill-action-btn flex items-center gap-1.5 px-3.5 py-2 rounded-full shadow-md" style="background: linear-gradient(rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.04) 100%); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: rgba(255, 255, 255, 0.22) 0px 1px 1px 0px inset, rgba(0, 0, 0, 0.35) 0px 4px 12px;"><span class="w-1.5 h-1.5 rounded-full bg-primary shadow-[0_0_8px_rgba(255,130,172,0.9)]"></span><span class="text-[11px] font-semibold tracking-wider text-white uppercase">Плиточки</span></div></div>
+<!-- Session Title, Counter & Tactile Progress Bar -->
+<section class="grid grid-cols-3 pt-3 pb-2 text-center w-full" data-purpose="top-metrics-cluster"><div class="flex flex-col items-center"><span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statErrors">35</span><span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Неправильно</span></div><div class="flex flex-col items-center"><span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statRemaining">23<span class="stat-zero">0</span></span><span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Всего </span></div><div class="flex flex-col items-center"><span class="text-[26px] font-semibold tracking-tight text-white leading-tight stat-zero" id="statCorrect"><span class="stat-zero">0</span>5</span><span class="text-[10px] text-white/45 tracking-wide font-medium mt-0.5">Правильно</span></div></section>
+<!-- Floating Match Toast Notification Container -->
+<div class="absolute top-[88px] left-1/2 -translate-x-1/2 pointer-events-none z-30 flex justify-center w-full" id="matchNotificationArea"></div>
+<!-- 2-Column Matching Tiles Grid (8 Active Tiles) -->
+<div class="grid grid-cols-2 gap-2.5 w-full pb-3 py-2 relative my-auto" id="tilesGrid">
+<!-- Tile 1 (Already Matched pair 1) -->
+<div class="tile-card glass-card-shell matched-emerald-glow relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] pointer-events-none opacity-90 transition-all duration-300" data-id="6" data-pair="location">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-bold text-emerald-400 font-mono">Совпало</span>
+<span class="material-symbols-outlined text-[15px] text-emerald-400" style="font-variation-settings: &#34;FILL&#34; 1;">check_circle</span>
+</div>
+<div class="my-auto py-1">
+<span class="text-[12px] font-medium text-emerald-300/80 leading-snug line-through">lokalizacja / położenie</span>
+</div>
+<div class="text-[9px] text-emerald-400/60 font-mono text-right">#03</div>
+</div>
+<!-- Tile 2 (Already Matched pair 2) -->
+<div class="tile-card glass-card-shell matched-emerald-glow relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] pointer-events-none opacity-90 transition-all duration-300" data-id="5" data-pair="location">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-bold text-emerald-400 font-mono">Совпало</span>
+<span class="material-symbols-outlined text-[15px] text-emerald-400" style="font-variation-settings: &#34;FILL&#34; 1;">check_circle</span>
+</div>
+<div class="my-auto py-1">
+<span class="text-[13px] font-semibold text-emerald-300/80 leading-snug line-through">location (n)</span>
+</div>
+<div class="text-[9px] text-emerald-400/60 font-mono text-right">#03</div>
+</div>
+<!-- Tile 3: Active selected demo (Pair: spell_check) -->
+<div class="tile-card press-bounce glass-card-shell relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] cursor-pointer transition-all duration-200" data-id="2" data-pair="spell_check" onclick="handleTileTap(this)">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-bold status-label text-on-surface-variant">EN TERM</span>
+<span class="material-symbols-outlined text-[14px] status-icon opacity-40">touch_app</span>
+</div>
+<div class="my-auto py-1">
+<span class="tile-text text-[12px] font-medium leading-snug line-clamp-2 text-on-surface">narzędzie do sprawdzania pisowni</span>
+</div>
+<div class="text-[9px] text-primary/70 font-mono text-right tile-index">#01</div>
+</div>
+<!-- Tile 4: Normal translation (Pair: refresh) -->
+<div class="tile-card press-bounce glass-card-shell relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] cursor-pointer transition-all duration-200" data-id="8" data-pair="refresh" onclick="handleTileTap(this)">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-semibold text-on-surface-variant status-label">Translation</span>
+<span class="material-symbols-outlined text-[14px] text-outline opacity-40 status-icon">touch_app</span>
+</div>
+<div class="my-auto py-1">
+<span class="tile-text text-[13px] font-medium leading-snug text-on-surface">odświeżyć</span>
+</div>
+<div class="text-[9px] text-on-surface-variant font-mono text-right opacity-50 tile-index">#04</div>
+</div>
+<!-- Tile 5: Matching counterpart (Pair: spell_check) -->
+<div class="tile-card press-bounce glass-card-shell relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] cursor-pointer transition-all duration-200" data-id="1" data-pair="spell_check" onclick="handleTileTap(this)">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-semibold status-label text-on-surface-variant">ВЫБРАНО</span>
+<span class="material-symbols-outlined text-[14px] text-outline status-icon opacity-40">touch_app</span>
+</div>
+<div class="my-auto py-1">
+<span class="tile-text text-[13px] font-semibold leading-snug line-clamp-2 text-on-surface">spell checker (n)</span>
+</div>
+<div class="text-[9px] text-on-surface-variant font-mono text-right opacity-50 tile-index">#01</div>
+</div>
+<!-- Tile 6: Normal EN action (Pair: refresh) -->
+<div class="tile-card press-bounce glass-card-shell relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] cursor-pointer transition-all duration-200" data-id="7" data-pair="refresh" onclick="handleTileTap(this)">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-semibold text-on-surface-variant status-label">EN Action</span>
+<span class="material-symbols-outlined text-[14px] text-outline opacity-40 status-icon">touch_app</span>
+</div>
+<div class="my-auto py-1">
+<span class="tile-text text-[13px] font-semibold leading-snug text-on-surface">refresh (v)</span>
+</div>
+<div class="text-[9px] text-on-surface-variant font-mono text-right opacity-50 tile-index">#04</div>
+</div>
+<!-- Tile 7: Normal Translation (Pair: encrypt) -->
+<div class="tile-card press-bounce glass-card-shell relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] cursor-pointer transition-all duration-200" data-id="4" data-pair="encrypt" onclick="handleTileTap(this)">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-semibold text-on-surface-variant status-label">Translation</span>
+<span class="material-symbols-outlined text-[14px] text-outline opacity-40 status-icon">touch_app</span>
+</div>
+<div class="my-auto py-1">
+<span class="tile-text text-[13px] font-medium leading-snug text-on-surface">szyfrować</span>
+</div>
+<div class="text-[9px] text-on-surface-variant font-mono text-right opacity-50 tile-index">#02</div>
+</div>
+<!-- Tile 8: Normal EN Action (Pair: encrypt) -->
+<div class="tile-card press-bounce glass-card-shell relative p-3.5 rounded-2xl flex flex-col justify-between min-h-[92px] cursor-pointer transition-all duration-200" data-id="3" data-pair="encrypt" onclick="handleTileTap(this)">
+<div class="flex items-center justify-between w-full">
+<span class="text-[9px] uppercase tracking-wider font-semibold text-on-surface-variant status-label">EN Action</span>
+<span class="material-symbols-outlined text-[14px] text-outline opacity-40 status-icon">touch_app</span>
+</div>
+<div class="my-auto py-1">
+<span class="tile-text text-[13px] font-semibold leading-snug text-on-surface">encrypt (v)</span>
+</div>
+<div class="text-[9px] text-on-surface-variant font-mono text-right opacity-50 tile-index">#02</div>
+</div>
+</div>
+<!-- Swipe / Tap Cue Note -->
+<div class="flex items-center justify-center pt-2 pb-1">
+<p class="text-xs font-normal tracking-wide text-white/45 text-center">
+  Нажмите на карточку оригинала, затем на её перевод
+</p>
+</div>
+</div>
+</main>
+<!-- BEGIN: Floating Bottom Navigation + Circular Chat FAB (Exact liquid glass match) -->
+<footer class="relative z-30 px-6 pb-6 pt-1 pointer-events-auto" data-purpose="footer-navigation">
+<div class="flex items-center justify-between gap-3">
+<!-- Liquid Frosted Capsule Bar -->
+<div class="flex-1 backdrop-blur-2xl rounded-full py-1 px-2 border border-white/10 shadow-[inset_0_1px_2px_rgba(255,255,255,0.12),0_18px_36px_-6px_rgba(0,0,0,0.85)]" style="background: rgba(20, 22, 32, 0.45); backdrop-filter: blur(28px); -webkit-backdrop-filter: blur(28px); border-color: rgba(255, 255, 255, 0.14);">
+<nav class="flex items-center justify-around">
+<!-- Tab 1: Profile (Home/Profile) -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/45 hover:text-white transition-colors group" title="Профиль">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">person</span>
+<span class="text-[9px] font-medium tracking-tight mt-0.5 text-white/45 group-hover:text-white">Профиль</span>
+</button>
+<!-- Tab 2: Decks / Memory (Active with soft pink glow) -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-4 text-primary relative group" title="Колоды">
+<div class="absolute inset-0 rounded-full bg-primary/20 blur-md pointer-events-none -z-10"></div>
+<div class="relative flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px] text-primary drop-shadow-[0_0_10px_rgba(255,130,172,0.6)]">view_carousel</span>
+</div>
+<span class="text-[9px] font-bold text-primary mt-0.5 tracking-tight drop-shadow-sm">Колоды</span>
+</button>
+<!-- Tab 3: Settings -->
+<button class="press-bounce flex flex-col items-center justify-center py-1 px-3 text-white/45 hover:text-white transition-colors group" title="Настройки">
+<span class="material-symbols-outlined text-[20px] transition-transform group-hover:scale-105">settings</span>
+<span class="text-[9px] font-medium tracking-tight mt-0.5 text-white/45 group-hover:text-white">Настройки</span>
+</button>
+</nav>
+</div>
+<!-- Separate Circular Liquid Glass Chat FAB -->
+<button class="press-bounce w-[48px] h-[48px] rounded-full flex items-center justify-center backdrop-blur-2xl hover:border-white/20 border border-white/10 text-white/70 hover:text-white shadow-[inset_0_1px_2px_rgba(255,255,255,0.14),0_18px_36px_-6px_rgba(0,0,0,0.85)] flex-shrink-0 group" onclick="openChatPrompt()" style="background: rgba(20, 22, 32, 0.45); backdrop-filter: blur(28px); border-color: rgba(255, 255, 255, 0.14);" title="Ассистент / Чат">
+<span class="material-symbols-outlined text-[20px] text-white/75 group-hover:text-white transition-transform group-hover:scale-105">chat_bubble</span>
+</button>
+</div>
+</footer>
+<!-- END: Floating Bottom Navigation -->
+</div>
+<!-- Interactive Match Logic and Sparkle FX Script -->
+<script>
+  let selectedTile = document.querySelector('[data-id="2"]'); // Start with the preselected tile
+  let errorsCount = 1;
+  let remainingCount = 8;
+  let correctCount = 3;
+
+  function pad(num) {
+    return num < 10 ? '0' + num : num;
+  }
+
+  function createSparkles(element) {
+    const rect = element.getBoundingClientRect();
+    const container = document.getElementById('appContainer');
+    const containerRect = container.getBoundingClientRect();
+
+    const originX = (rect.left + rect.width / 2) - containerRect.left;
+    const originY = (rect.top + rect.height / 2) - containerRect.top;
+
+    const particleCount = 10;
+    for (let i = 0; i < particleCount; i++) {
+      const p = document.createElement('div');
+      p.className = 'sparkle-particle';
+      p.style.left = `${originX}px`;
+      p.style.top = `${originY}px`;
+
+      const angle = (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5) * 0.5;
+      const distance = 40 + Math.random() * 45;
+      const tx = Math.cos(angle) * distance;
+      const ty = Math.sin(angle) * distance;
+
+      p.style.setProperty('--tx', `${tx}px`);
+      p.style.setProperty('--ty', `${ty}px`);
+
+      if (i % 2 === 0) {
+        p.style.background = '#6ee7b7';
+        p.style.boxShadow = '0 0 12px #34d399, 0 0 24px #10b981';
+      }
+
+      container.appendChild(p);
+      setTimeout(() => p.remove(), 800);
+    }
+  }
+
+  function showMatchToast() {
+    const area = document.getElementById('matchNotificationArea');
+    if (!area) return;
+
+    const toast = document.createElement('div');
+    toast.className = 'match-badge-float px-3.5 py-1.5 rounded-full bg-emerald-500/20 backdrop-blur-xl border border-emerald-400/50 shadow-[0_0_20px_rgba(16,185,129,0.5)] flex items-center gap-1.5';
+    toast.innerHTML = `
+      <span class="material-symbols-outlined text-[16px] text-emerald-400" style="font-variation-settings: 'FILL' 1;">stars</span>
+      <span class="text-[12px] font-bold text-white tracking-wide font-headline">+1 Совпадение!</span>
+    `;
+    area.appendChild(toast);
+    setTimeout(() => toast.remove(), 1300);
+  }
+
+  function handleTileTap(element) {
+    if (element.classList.contains('pointer-events-none')) return;
+
+    // First selection
+    if (!selectedTile) {
+      selectedTile = element;
+      element.classList.add('border-primary/60', 'bg-surface-container-high', 'shadow-[0_0_16px_rgba(255,130,172,0.45)]');
+      const icon = element.querySelector('.status-icon');
+      if (icon) {
+        icon.innerText = 'radio_button_checked';
+        icon.classList.add('text-primary');
+        icon.classList.remove('opacity-40');
+      }
+      const label = element.querySelector('.status-label');
+      if (label) {
+        label.innerText = 'ВЫБРАНО';
+        label.classList.add('text-primary');
+        label.classList.remove('text-on-surface-variant');
+      }
+      return;
+    }
+
+    // Tapping the same tile: Deselect
+    if (selectedTile === element) {
+      selectedTile.classList.remove('border-primary/60', 'bg-surface-container-high', 'shadow-[0_0_16px_rgba(255,130,172,0.45)]');
+      const icon = selectedTile.querySelector('.status-icon');
+      if (icon) {
+        icon.innerText = 'touch_app';
+        icon.classList.remove('text-primary');
+        icon.classList.add('opacity-40');
+      }
+      const label = selectedTile.querySelector('.status-label');
+      if (label) {
+        const pairKey = selectedTile.getAttribute('data-pair');
+        label.innerText = (pairKey === 'spell_check' || pairKey === 'location') ? 'EN TERM' : 'TRANSLATION';
+        label.classList.remove('text-primary');
+        label.classList.add('text-on-surface-variant');
+      }
+      selectedTile = null;
+      return;
+    }
+
+    // Comparing Pair
+    const firstPairKey = selectedTile.getAttribute('data-pair');
+    const secondPairKey = element.getAttribute('data-pair');
+
+    if (firstPairKey === secondPairKey) {
+      // MATCH SUCCESS!
+      const pairCards = [selectedTile, element];
+      selectedTile = null;
+
+      pairCards.forEach(card => {
+        // Remove selection states
+        card.classList.remove('bg-surface-container-high', 'shadow-[0_0_16px_rgba(255,130,172,0.45)]', 'border-primary/60');
+        // Add spectacular Pop & Emerald Neon Glow
+        card.classList.add('animate-match-pop', 'matched-emerald-glow', 'pointer-events-none');
+
+        // Sparkle Burst
+        createSparkles(card);
+
+        // Update Icons & Text Content
+        const icon = card.querySelector('.status-icon');
+        if (icon) {
+          icon.innerText = 'check_circle';
+          icon.style.fontVariationSettings = "'FILL' 1";
+          icon.className = 'material-symbols-outlined text-[15px] text-emerald-400';
+        }
+
+        const label = card.querySelector('.status-label');
+        if (label) {
+          label.innerText = 'СОВПАЛО';
+          label.className = 'text-[9px] uppercase tracking-wider font-bold text-emerald-400 font-mono';
+        }
+
+        const text = card.querySelector('.tile-text');
+        if (text) {
+          text.className = 'tile-text text-[12px] font-medium leading-snug line-through text-emerald-300/80 line-clamp-2';
+        }
+
+        const idx = card.querySelector('.tile-index');
+        if (idx) {
+          idx.className = 'text-[9px] text-emerald-400/60 font-mono text-right tile-index';
+        }
+      });
+
+      // Update counters
+      correctCount += 1;
+      remainingCount = Math.max(0, remainingCount - 2);
+
+      const statCorrect = document.getElementById('statCorrect');
+      const statRemaining = document.getElementById('statRemaining');
+
+      statCorrect.innerText = pad(correctCount);
+      statCorrect.classList.add('text-emerald-400', 'scale-110');
+      setTimeout(() => statCorrect.classList.remove('scale-110'), 300);
+
+      statRemaining.innerText = pad(remainingCount);
+
+      // Toast Celebration
+      showMatchToast();
+
+    } else {
+      // MISMATCH ERROR
+      const first = selectedTile;
+      const second = element;
+      selectedTile = null;
+
+      errorsCount += 1;
+      const statErrors = document.getElementById('statErrors');
+      statErrors.innerText = pad(errorsCount);
+      statErrors.classList.add('text-rose-400', 'scale-110');
+      setTimeout(() => statErrors.classList.remove('scale-110', 'text-rose-400'), 400);
+
+      [first, second].forEach(card => {
+        card.classList.remove('bg-surface-container-high', 'shadow-[0_0_16px_rgba(255,130,172,0.45)]', 'border-primary/60');
+        card.classList.add('animate-shake');
+      });
+
+      setTimeout(() => {
+        [first, second].forEach(card => {
+          card.classList.remove('animate-shake');
+          const icon = card.querySelector('.status-icon');
+          if (icon) {
+            icon.innerText = 'touch_app';
+            icon.classList.remove('text-primary');
+            icon.classList.add('opacity-40');
+          }
+          const label = card.querySelector('.status-label');
+          if (label) {
+            label.classList.remove('text-primary');
+            label.classList.add('text-on-surface-variant');
+          }
+        });
+      }, 450);
+    }
+  }
+
+  function openChatPrompt() {
+    alert("Чат-ассистент готов к разбору текущей карточки!");
+  }
+</script>
+
+
+
+
+
+
+
+
+</body></html>
