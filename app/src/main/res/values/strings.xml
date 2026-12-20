@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name">CatCards</string>
     <string name="admin_notification_channel">admin_msg_v2</string>
+    <string name="default_web_client_id">522155352086-5v1jq5tgcq8sfi1opbef2kvaivi78gff.apps.googleusercontent.com</string>
 </resources>
