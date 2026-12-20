@@ -13,7 +13,7 @@ class ThemeTest {
     }
 
     @Test fun legacyAndUnknownValuesHaveSafeDefaults() {
-        assertEquals(AppTheme.PINK, AppTheme.restore(null, true))
+        assertEquals(AppTheme.OBSIDIAN, AppTheme.restore(null, true))
         assertEquals(AppTheme.OBSIDIAN, AppTheme.restore(null, false))
         assertEquals(AppTheme.OBSIDIAN, AppTheme.restore("unknown", false))
     }

@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 
 private val DarkColorScheme = darkColorScheme(
@@ -37,29 +36,6 @@ private val DarkColorScheme = darkColorScheme(
     onError = AppOnLight
 )
 
-private val PinkColorScheme = lightColorScheme(
-    primary = PinkPrimary,
-    onPrimary = PinkOnLight,
-    primaryContainer = PinkPrimaryContainer,
-    onPrimaryContainer = PinkOnDark,
-    secondary = PinkSecondary,
-    onSecondary = PinkOnLight,
-    tertiary = PinkTertiary,
-    onTertiary = PinkOnLight,
-    background = PinkBackground,
-    onBackground = PinkOnDark,
-    surface = PinkSurface,
-    onSurface = PinkOnDark,
-    surfaceVariant = PinkSurfaceVariant,
-    onSurfaceVariant = Color(0xFF745163),
-    secondaryContainer = Color(0xFFF4CEE6),
-    onSecondaryContainer = PinkOnDark,
-    surfaceContainer = PinkSurface,
-    surfaceContainerHigh = PinkSurface,
-    error = Color(0xFFAE183D),
-    onError = PinkOnLight
-)
-
 private val BlueColorScheme = DarkColorScheme.copy(
     primary = Color(0xFF91B6DB),
     onPrimary = Color(0xFF0C1722),
@@ -84,12 +60,11 @@ private val BlueColorScheme = DarkColorScheme.copy(
 
 enum class AppTheme(val title: String, val glow: Color) {
     OBSIDIAN("Обсидиан", Color(0xFF942755)),
-    BLUE("Синяя", Color(0xFF305580)),
-    PINK("Розовая", Color(0xFFFF8EC3));
+    BLUE("Синяя", Color(0xFF305580));
 
     companion object {
         fun restore(saved: String?, legacyPink: Boolean): AppTheme =
-            entries.firstOrNull { it.name == saved } ?: if (legacyPink) PINK else OBSIDIAN
+            entries.firstOrNull { it.name == saved } ?: OBSIDIAN
     }
 }
 
@@ -104,7 +79,6 @@ fun MyApplicationTheme(
         colorScheme = when (theme) {
             AppTheme.OBSIDIAN -> DarkColorScheme
             AppTheme.BLUE -> BlueColorScheme
-            AppTheme.PINK -> PinkColorScheme
         },
         shapes = Shapes(
             extraSmall = RoundedCornerShape(12.dp),

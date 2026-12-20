@@ -11,7 +11,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
@@ -22,41 +21,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.myapplication.ui.theme.AppTheme
-import com.example.myapplication.ui.theme.LocalAppTheme
 import com.google.firebase.database.*
 
 @Composable
-private fun profileAccent() = when (LocalAppTheme.current) {
-    AppTheme.OBSIDIAN -> Color(0xFFFF639C)
-    AppTheme.BLUE -> Color(0xFF80ADDA)
-    AppTheme.PINK -> Color(0xFFB41159)
-}
-
-@Composable
-internal fun Modifier.profileSelection(): Modifier {
-    val accent = profileAccent()
-    return background(Brush.linearGradient(listOf(accent.copy(.55f), accent.copy(.12f), accent.copy(.45f))))
-        .border(1.dp, accent.copy(.58f), CircleShape)
-}
-
-@Composable
-private fun Modifier.profilePanel(tint: Color, strength: Float = .24f): Modifier {
-    val c = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
-    val faint = c.onSurface.copy(.12f)
-    return clip(shape).background(c.surface.copy(.68f))
-        .drawWithCache {
-            val radius = size.minDimension.coerceAtLeast(1f)
-            val top = Brush.radialGradient(listOf(tint.copy(strength), tint.copy(0f)), Offset.Zero, radius * .95f)
-            val bottom = Brush.radialGradient(listOf(tint.copy(strength), tint.copy(0f)),
-                Offset(size.width, size.height), radius * .78f)
-            onDrawBehind {
-                drawRect(top)
-                drawRect(bottom)
-            }
-        }.border(1.dp, Brush.linearGradient(listOf(tint.copy(.55f), faint, faint, tint.copy(.65f))), shape)
-}
+private fun Modifier.profilePanel(tint: Color, strength: Float = .06f): Modifier =
+    deckPanel(tint = tint.copy(alpha = strength))
 
 @Composable
 private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit) {
@@ -77,19 +46,16 @@ private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit)
             pending.removeEventListener(requestListener)
         }
     }
-    val blue = LocalAppTheme.current == AppTheme.BLUE
-    val gradient = if (blue) listOf(Color(0xFF3F709D), Color(0xFF264768))
-        else listOf(Color(0xFFED3981), Color(0xFFCB095C), Color(0xFFE82678))
+    val accent = MaterialTheme.colorScheme.primary
     Box {
-        Row(Modifier.clip(CircleShape).background(Brush.linearGradient(gradient))
-            .border(1.dp, Color.White.copy(.24f), CircleShape).clickable(onClick = onClick)
+        Row(Modifier.glass(17, accent).clickable(onClick = onClick)
             .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Default.Group, null, Modifier.size(21.dp), tint = Color.White)
+            Icon(Icons.Default.Group, null, Modifier.size(21.dp), tint = accent)
             Spacer(Modifier.width(6.dp))
-            Text("Друзья", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text("Друзья", color = accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             if (compact && count > 0) {
-                Text("  $count", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text("  $count", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             } else if (names.isNotEmpty()) {
                 Spacer(Modifier.width(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
@@ -101,14 +67,14 @@ private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit)
                                 val listener = ref.observeProfile { photo = it.value as? String ?: "🐱" }
                                 onDispose { ref.removeEventListener(listener) }
                             }
-                            Box(Modifier.size(26.dp).background(Color(0xFF261733), CircleShape),
+                            Box(Modifier.size(26.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
                                 contentAlignment = Alignment.Center) { AvatarImage(photo, size = 24.dp) }
                         }
                     }
                     if (count > names.size) {
-                        Text("+${count - names.size}", Modifier.background(Color(0xFF321A40), CircleShape)
+                        Text("+${count - names.size}", Modifier.background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                             .heightIn(min = 26.dp).padding(horizontal = 5.dp, vertical = 5.dp),
-                            color = Color.White, fontSize = 11.sp, lineHeight = 16.sp)
+                            color = MaterialTheme.colorScheme.onSecondaryContainer, fontSize = 11.sp, lineHeight = 16.sp)
                     }
                 }
             }
@@ -126,7 +92,8 @@ private fun DatabaseReference.observeProfile(update: (DataSnapshot) -> Unit) =
     })
 
 @Composable
-private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float, accent: Color) {
+private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float) {
+    val levelColor = MaterialTheme.colorScheme.primary
     Box(Modifier.widthIn(max = 144.dp).fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
         val track = MaterialTheme.colorScheme.onSurface.copy(.10f)
         Canvas(Modifier.fillMaxSize().padding(6.dp)) {
@@ -134,14 +101,13 @@ private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float, accent: C
             drawCircle(track, style = Stroke(width))
             if (progress > 0) {
                 val sweep = 360f * progress
-                drawArc(accent.copy(.12f), -90f, sweep, false, style = Stroke(width * 2f, cap = StrokeCap.Round))
-                drawArc(Brush.verticalGradient(listOf(lerp(accent, Color.White, .23f), accent,
-                    lerp(accent, Color.Black, .12f))), -90f, sweep, false, style = Stroke(width, cap = StrokeCap.Round))
+                drawArc(levelColor.copy(.12f), -90f, sweep, false, style = Stroke(width * 2f, cap = StrokeCap.Round))
+                drawArc(levelColor, -90f, sweep, false, style = Stroke(width, cap = StrokeCap.Round))
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Уровень", color = accent, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
-            Text("$level", color = accent, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 36.sp)
+            Text("Уровень", color = levelColor, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
+            Text("$level", color = levelColor, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 36.sp)
             Text("$xp / $next XP", Modifier.fillMaxWidth(.83f), textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 13.sp)
         }
@@ -153,7 +119,7 @@ private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifi
     val c = MaterialTheme.colorScheme
     val tint = if (correct) c.tertiary else c.error
     val fraction = value.toFloat() / total.coerceAtLeast(1)
-    Column(modifier.profilePanel(tint, .30f).padding(15.dp)) {
+    Column(modifier.profilePanel(tint, .075f).padding(15.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("$value", Modifier.weight(1f), fontSize = 30.sp, lineHeight = 36.sp, color = tint,
                 fontWeight = FontWeight.ExtraBold)
@@ -197,7 +163,7 @@ private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifi
 @Composable
 private fun Milestones(progress: Float, accent: Color) {
     val muted = MaterialTheme.colorScheme.onSurface.copy(.16f)
-    Row(Modifier.fillMaxWidth().profilePanel(accent, .10f).padding(horizontal = 12.dp, vertical = 9.dp)
+    Row(Modifier.fillMaxWidth().profilePanel(accent, .025f).padding(horizontal = 12.dp, vertical = 9.dp)
         .semantics { contentDescription = "Прогресс уровня ${(progress * 100).toInt()}%" },
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.WorkspacePremium, null, Modifier.size(21.dp), tint = accent)
@@ -219,7 +185,7 @@ internal fun ProfileDashboard(
     onFriends: () -> Unit, onAvatar: () -> Unit, onDescription: (String) -> Unit, onEdit: () -> Unit
 ) {
     val c = MaterialTheme.colorScheme
-    val accent = profileAccent()
+    val accent = appAccents().profile
     val level = XpSystem.getLevel(xp)
     val base = XpSystem.getXpForLevel(level)
     val next = XpSystem.getXpForLevel(level + 1)
@@ -227,21 +193,20 @@ internal fun ProfileDashboard(
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / fontScale < 360f
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-        .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        .padding(horizontal = 20.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            Text("Профиль", style = if (compact) MaterialTheme.typography.titleLarge
-                else MaterialTheme.typography.headlineMedium)
+            DeckHeading("Профиль")
             FriendsPill(nickname, compact, onFriends)
         }
-        Row(Modifier.fillMaxWidth().profilePanel(accent, .16f).padding(if (compact) 12.dp else 16.dp),
+        Row(Modifier.fillMaxWidth().profilePanel(accent, .04f).padding(if (compact) 12.dp else 16.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val diameter = if (compact) 86.dp else 104.dp
                 Box(Modifier.size(diameter).clickable(onClick = onAvatar), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().border(2.dp, accent.copy(.48f), CircleShape).padding(6.dp)
-                        .border(2.dp, accent, CircleShape), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxSize().border(2.dp, c.primary.copy(.48f), CircleShape).padding(6.dp)
+                        .border(2.dp, c.primary, CircleShape), contentAlignment = Alignment.Center) {
                         AvatarImage(avatar, size = diameter - 16.dp)
                     }
                     Box(Modifier.align(Alignment.BottomEnd).offset(1.dp, 1.dp)
@@ -261,7 +226,7 @@ internal fun ProfileDashboard(
                 }
             }
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                LevelRing(level, xp, next, progress, accent)
+                LevelRing(level, xp, next, progress)
                 Spacer(Modifier.height(6.dp))
                 Text("+${next - xp} XP до Ур. ${level + 1}", color = c.onSurfaceVariant,
                     fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
@@ -276,8 +241,8 @@ internal fun ProfileDashboard(
             DailyStat(learned, learned + wrong, true, Modifier.weight(1f).fillMaxHeight())
             DailyStat(wrong, learned + wrong, false, Modifier.weight(1f).fillMaxHeight())
         }
-        Milestones(progress, accent)
-        Box(Modifier.fillMaxWidth().profilePanel(accent).padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Milestones(progress, appAccents().reward)
+        Box(Modifier.fillMaxWidth().profilePanel(appAccents().decks).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Icon(Icons.Default.Pets, null, Modifier.align(Alignment.TopEnd).offset((-42).dp, 10.dp)
                 .rotate(18f).size(22.dp), tint = accent.copy(.15f))
             Icon(Icons.Default.Pets, null, Modifier.align(Alignment.BottomEnd).rotate(-24f).size(26.dp),
@@ -293,7 +258,7 @@ internal fun ProfileDashboard(
                 if (editing) {
                     OutlinedTextField(value = description, onValueChange = onDescription,
                         modifier = Modifier.fillMaxWidth(), colors = glassFieldColors(),
-                        shape = RoundedCornerShape(16.dp), maxLines = 5,
+                        shape = RoundedCornerShape(20.dp), maxLines = 5,
                         placeholder = { Text("Напишите что-нибудь о себе...") })
                 } else {
                     Text(description.ifBlank { "Здесь пока ничего нет. Расскажите о себе!" },

@@ -15,9 +15,12 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CloudQueue
+import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -40,6 +43,26 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+internal class AppAccents(
+    val decks: Color, val profile: Color, val chat: Color, val reward: Color, val settings: Color
+) {
+    private val deckColors = listOf(decks, chat, reward, profile, settings)
+    fun deck(index: Int) = deckColors[index % deckColors.size]
+}
+
+private val obsidianAccents = AppAccents(
+    Color(0xFFFF91BD), Color(0xFFC0A1FF), Color(0xFF69DFCE), Color(0xFFFFB876), Color(0xFF91BEFF)
+)
+private val blueAccents = AppAccents(
+    Color(0xFF80CAFF), Color(0xFFABA8FF), Color(0xFF64E2CC), Color(0xFFFFCD81), Color(0xFFFFA99B)
+)
+
+@Composable
+internal fun appAccents() = when (LocalAppTheme.current) {
+    AppTheme.OBSIDIAN -> obsidianAccents
+    AppTheme.BLUE -> blueAccents
+}
+
 @Composable
 internal fun Modifier.glass(radius: Int = 24, accent: Color = Color.Transparent): Modifier =
     crystal(RoundedCornerShape(radius.dp), accent)
@@ -51,7 +74,75 @@ internal fun Modifier.lens(radius: Int = 24, accent: Color = Color.Transparent):
 
 @Composable
 internal fun Modifier.dialogGlass(): Modifier =
-    clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surface.copy(.94f)).glass(28)
+    deckPanel(solid = true)
+
+@Composable
+internal fun Modifier.deckPanel(
+    shape: Shape = RoundedCornerShape(24.dp),
+    tint: Color = Color.Transparent,
+    solid: Boolean = false,
+    outline: BorderStroke? = null
+): Modifier {
+    val c = MaterialTheme.colorScheme
+    val edge = Brush.verticalGradient(listOf(
+        c.onSurface.copy(.18f), c.onSurface.copy(.08f), c.onSurface.copy(.13f)
+    ))
+    val body = Brush.verticalGradient(listOf(
+        lerp(c.background, c.onSurface, .075f).copy(.80f),
+        c.background.copy(.76f), c.surface.copy(.92f)
+    ))
+    val panel = clip(shape)
+    return (if (solid) panel.background(c.background) else panel)
+        .background(body).background(tint)
+        .border(outline ?: BorderStroke(1.dp, edge), shape)
+}
+
+@Composable
+private fun DeckDot(accent: Color) {
+    Box(Modifier.size(10.dp).drawWithCache {
+        val glow = Brush.radialGradient(listOf(accent.copy(.48f), accent.copy(0f)), Offset(size.width / 2, size.height / 2), 18.dp.toPx())
+        onDrawBehind {
+            drawCircle(glow, 18.dp.toPx())
+            drawCircle(accent)
+        }
+    })
+}
+
+@Composable
+internal fun DeckHeading(
+    title: String, modifier: Modifier = Modifier,
+    accent: Color = MaterialTheme.colorScheme.primary
+) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        DeckDot(accent)
+        Text(title, style = MaterialTheme.typography.titleLarge)
+    }
+}
+
+@Composable
+internal fun DeckTabs(modifier: Modifier = Modifier, shape: Shape = CircleShape, content: @Composable RowScope.() -> Unit) {
+    Row(modifier.fillMaxWidth().selectableGroup().deckPanel(shape).padding(4.dp),
+        verticalAlignment = Alignment.CenterVertically, content = content)
+}
+
+@Composable
+internal fun RowScope.DeckTab(
+    selected: Boolean, onClick: () -> Unit, enabled: Boolean = true,
+    shape: Shape = CircleShape,
+    content: @Composable RowScope.() -> Unit
+) {
+    val c = MaterialTheme.colorScheme
+    val highlight = if (selected) Modifier.crystal(shape, c.primary, c.primary.copy(.13f)) else Modifier
+    Row(Modifier.weight(1f).clip(shape).then(highlight)
+        .selectable(selected, enabled = enabled, role = Role.Tab, onClick = onClick)
+        .heightIn(min = 40.dp).padding(horizontal = 3.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+        CompositionLocalProvider(
+            LocalContentColor provides if (selected) c.primary else c.onSurfaceVariant
+        ) { content() }
+    }
+}
 
 @Composable
 private fun Modifier.crystal(shape: Shape, accent: Color, fill: Color? = null): Modifier {
@@ -71,25 +162,18 @@ private fun Modifier.crystal(shape: Shape, accent: Color, fill: Color? = null): 
 @Composable
 internal fun GlassCard(
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.medium,
-    colors: CardColors = CardDefaults.cardColors(),
-    elevation: CardElevation = CardDefaults.cardElevation(),
+    shape: Shape = RoundedCornerShape(24.dp),
+    tint: Color = Color.Transparent,
+    solid: Boolean = false,
     border: BorderStroke? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val c = MaterialTheme.colorScheme
-    val base = colors.containerColor
-    val fill = when (base) {
-        c.surface -> base.copy(.89f)
-        c.surfaceVariant, c.surfaceVariant.copy(.72f) -> c.surfaceVariant.copy(.30f)
-        else -> base.copy(alpha = base.alpha * .83f)
+    Column(modifier.deckPanel(shape, tint, solid, outline = border)) {
+        CompositionLocalProvider(LocalContentColor provides c.onSurface) {
+            content()
+        }
     }
-    val panel = if (base == c.surfaceVariant.copy(.72f)) {
-        modifier.clip(shape).refractedBackground(22.dp)
-    } else modifier
-    Card(panel.crystal(shape, c.primary, fill), shape = shape,
-        colors = CardDefaults.cardColors(containerColor = Color.Transparent, contentColor = c.onSurface),
-        elevation = elevation, border = border, content = content)
 }
 
 @Composable
@@ -103,10 +187,11 @@ internal fun GlassIcon(
 @Composable
 internal fun GlassIconButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    shape: Shape = CircleShape,
     content: @Composable () -> Unit
 ) {
     IconButton(onClick, modifier, enabled = enabled) {
-        Box(Modifier.size(38.dp).glass(22), contentAlignment = Alignment.Center) { content() }
+        Box(Modifier.size(38.dp).crystal(shape, Color.Transparent), contentAlignment = Alignment.Center) { content() }
     }
 }
 
@@ -115,10 +200,11 @@ internal fun GlassButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
     colors: ButtonColors = ButtonDefaults.buttonColors(),
     interactionSource: MutableInteractionSource? = null,
+    shape: Shape = CircleShape,
     content: @Composable RowScope.() -> Unit
 ) {
     val fill = if (enabled) colors.containerColor.copy(.91f) else colors.disabledContainerColor
-    Button(onClick, modifier.crystal(CircleShape, colors.containerColor, fill), enabled = enabled,
+    Button(onClick, modifier.crystal(shape, colors.containerColor, fill), shape = shape, enabled = enabled,
         colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 11.dp),
         interactionSource = interactionSource, content = content)
@@ -127,9 +213,10 @@ internal fun GlassButton(
 @Composable
 internal fun GlassOutlinedButton(
     onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true,
+    shape: Shape = CircleShape,
     content: @Composable RowScope.() -> Unit
 ) {
-    OutlinedButton(onClick, modifier.glass(40), enabled = enabled, border = null,
+    OutlinedButton(onClick, modifier.crystal(shape, Color.Transparent), shape = shape, enabled = enabled, border = null,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 11.dp), content = content)
 }
 
@@ -139,10 +226,9 @@ internal fun ThemePicker(theme: AppTheme, select: (AppTheme) -> Unit) {
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppTheme.entries.forEach { option ->
             val selected = option == theme
-            val preview = Brush.linearGradient(listOf(option.glow,
-                if (option == AppTheme.PINK) Color(0xFFFFEDF8) else Color(0xFF080B19)))
-            Row(Modifier.fillMaxWidth().glass(22, option.glow)
-                .then(if (selected) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(22.dp)) else Modifier)
+            val preview = Brush.linearGradient(listOf(option.glow, Color(0xFF080B19)))
+            Row(Modifier.fillMaxWidth().glass(21, option.glow)
+                .then(if (selected) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(21.dp)) else Modifier)
                 .selectable(selected, role = Role.RadioButton) { select(option) }.padding(14.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(50.dp).clip(RoundedCornerShape(16.dp)).background(preview).padding(7.dp)) {
@@ -160,9 +246,13 @@ internal fun ThemePicker(theme: AppTheme, select: (AppTheme) -> Unit) {
 @Composable
 internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
     val c = MaterialTheme.colorScheme
+    val selectedFill = c.primary.copy(.15f)
+    val chatActive = tab == MainTab.CHAT
+    val dockShape = RoundedCornerShape(21.dp)
+    val tabShape = RoundedCornerShape(16.dp)
     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.weight(1f).crystal(CircleShape, c.primary, c.surface.copy(.64f)).padding(5.dp)) {
+        Row(Modifier.weight(1f).crystal(dockShape, c.primary, c.surface.copy(.64f)).padding(5.dp)) {
             listOf(
                 Triple(MainTab.PROFILE, "Профиль", Icons.Default.Person),
                 Triple(MainTab.DECKS, "Колоды", Icons.Default.ViewCarousel),
@@ -170,10 +260,9 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
             ).forEach { (page, label, icon) ->
                 val active = tab == page
                 val tint = if (active) c.primary else c.onSurfaceVariant
-                Column(Modifier.weight(1f).clip(CircleShape)
+                Column(Modifier.weight(1f).clip(tabShape)
                     .then(when {
-                        active && page == MainTab.PROFILE -> Modifier.profileSelection()
-                        active -> Modifier.crystal(CircleShape, c.primary, c.primary.copy(.13f))
+                        active -> Modifier.crystal(tabShape, c.primary, selectedFill)
                         else -> Modifier
                     })
                     .clickable { select(page) }.padding(vertical = 6.dp),
@@ -183,9 +272,10 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
                 }
             }
         }
-        Box(Modifier.size(56.dp).crystal(CircleShape, c.primary, c.surface.copy(.64f)).clickable { select(MainTab.CHAT) },
+        Box(Modifier.size(56.dp).crystal(dockShape, c.primary,
+            if (chatActive) selectedFill else c.surface.copy(.64f)).clickable { select(MainTab.CHAT) },
             contentAlignment = Alignment.Center) {
-            GlassIcon(Icons.Default.ChatBubble, "Чат", tint = if (tab == MainTab.CHAT) c.primary else c.onSurfaceVariant)
+            GlassIcon(Icons.Default.ChatBubble, "Чат", tint = if (chatActive) c.primary else c.onSurfaceVariant)
             if (unread) Box(Modifier.offset(11.dp, (-11).dp).size(9.dp).background(c.error, CircleShape))
         }
     }
@@ -194,6 +284,42 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
 @Composable
 internal fun Brand() {
     Image(painterResource(R.drawable.catcards), null, Modifier.size(46.dp).glass(16).padding(3.dp).clip(RoundedCornerShape(13.dp)))
+}
+
+@Composable
+internal fun DeckImportActions(count: Int, onImport: () -> Unit, onCloud: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val ink = c.onSurface.copy(.73f)
+    val fileColor = when (LocalAppTheme.current) {
+        AppTheme.OBSIDIAN -> Color(0xFFFFB29F)
+        AppTheme.BLUE -> appAccents().reward
+    }
+    val glass = Modifier.clip(CircleShape).background(c.onSurface.copy(.065f))
+        .border(1.dp, c.onSurface.copy(.13f), CircleShape)
+
+    // Keep the touch targets larger than the visible controls.
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
+            .clickable(role = Role.Button, onClick = onImport), contentAlignment = Alignment.Center) {
+            Row(glass.sizeIn(minWidth = 76.dp, minHeight = 24.dp).padding(horizontal = 10.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.UploadFile, "Импорт CSV", Modifier.size(17.dp), tint = fileColor)
+                Text(".csv", color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp)
+            }
+        }
+        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+            IconButton(onClick = onCloud) {
+                Box(glass.size(36.dp), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Outlined.CloudQueue, "Загрузить из облака", Modifier.size(19.dp), tint = c.primary)
+                }
+            }
+            if (count > 0) {
+                Text("$count", Modifier.align(Alignment.TopEnd).background(c.error, CircleShape)
+                    .padding(horizontal = 5.dp), color = c.onError, fontSize = 11.sp, lineHeight = 16.sp)
+            }
+        }
+    }
 }
 
 @Composable
@@ -235,13 +361,17 @@ internal fun DirectionSwitch(originalSelected: Boolean, onSwitch: () -> Unit) {
 @Composable
 internal fun Counters(labels: List<String>, values: List<Int>, study: Boolean = false) {
     val c = MaterialTheme.colorScheme
+    val accents = appAccents()
     Row(Modifier.fillMaxWidth().lens().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         labels.forEachIndexed { index, label ->
             if (index > 0) Box(Modifier.width(1.dp).height(32.dp).background(c.onSurface.copy(.12f)))
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 val color = when {
-                    study && index == 0 -> c.error
-                    study && index == 2 -> c.tertiary
+                    !study && index == 0 -> accents.reward
+                    !study && index == 1 -> accents.profile
+                    !study -> accents.decks
+                    index == 0 -> c.error
+                    index == 2 -> c.tertiary
                     else -> c.onSurface
                 }
                 Text(values[index].toString().padStart(2, '0'), color = color, fontSize = 23.sp,
@@ -287,13 +417,7 @@ private fun deckCount(n: Int, one: String, few: String, many: String): String = 
 @Composable
 internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
-    val light = LocalAppTheme.current == AppTheme.PINK
-    val accent = when (index % 3) {
-        0 -> if (LocalAppTheme.current == AppTheme.BLUE) c.primary else Color(0xFFEB8ABA)
-        1 -> Color(0xFF99D683)
-        else -> Color(0xFFEBB8CE)
-    }
-    val shape = RoundedCornerShape(24.dp)
+    val accent = appAccents().deck(index)
     val wordCount = block.cards.size
     var correct = 0
     var wrong = 0
@@ -305,27 +429,15 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
         }
     }
     val progress = correct.toFloat() / wordCount.coerceAtLeast(1)
-    val edge = Brush.verticalGradient(listOf(c.onSurface.copy(.18f), c.onSurface.copy(.08f), c.onSurface.copy(.13f)))
-    Column(
-        modifier.background(Brush.verticalGradient(listOf(
-            lerp(c.background, c.onSurface, if (light) .03f else .075f).copy(.80f),
-            c.background.copy(.76f), c.surface.copy(.92f)
-        )), shape).border(1.dp, edge, shape).padding(horizontal = 20.dp, vertical = 18.dp)
-    ) {
+    Column(modifier.deckPanel(tint = accent.copy(.045f)).padding(horizontal = 20.dp, vertical = 18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.size(10.dp).drawWithCache {
-                val glow = Brush.radialGradient(listOf(accent.copy(.48f), accent.copy(0f)), Offset(size.width / 2, size.height / 2), 18.dp.toPx())
-                onDrawBehind {
-                    drawCircle(glow, 18.dp.toPx())
-                    drawCircle(accent)
-                }
-            })
+            DeckDot(accent)
             Text(block.name, Modifier.weight(1f), fontSize = 16.sp, lineHeight = 21.sp,
                 fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Row(Modifier.background(c.onSurface.copy(.09f), CircleShape)
+            Row(Modifier.background(accent.copy(.11f), CircleShape)
                 .border(1.dp, c.onSurface.copy(.10f), CircleShape)
                 .padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("$wordCount", fontFamily = FontFamily.Monospace, fontSize = 12.sp,
+                Text("$wordCount", color = accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, lineHeight = 17.sp)
                 Text(" " + deckCount(wordCount, "слово", "слова", "слов"), fontSize = 11.sp,
                     lineHeight = 17.sp, color = c.onSurface.copy(.8f))
@@ -333,7 +445,7 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
         }
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
-            .background(Color.Black.copy(if (light) .09f else .46f))
+            .background(Color.Black.copy(.46f))
             .border(.5.dp, c.onSurface.copy(.05f), CircleShape).padding(2.dp)
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }) {
             if (correct > 0) {
@@ -343,7 +455,7 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
         }
         Spacer(Modifier.height(12.dp))
         if (correct + wrong == 0) {
-            Text("Новая колода", color = if (light) c.primary else accent, fontSize = 12.sp,
+            Text("Новая колода", color = accent, fontSize = 12.sp,
                 lineHeight = 17.sp, fontWeight = FontWeight.Bold)
         } else {
             val errors = deckCount(wrong, "ошибка", "ошибки", "ошибок")
@@ -395,20 +507,20 @@ internal fun Modifier.frostDock(height: Dp): Modifier {
 internal fun glassFieldColors(): TextFieldColors {
     val c = MaterialTheme.colorScheme
     return OutlinedTextFieldDefaults.colors(
-        focusedContainerColor = c.primaryContainer.copy(.36f),
+        focusedContainerColor = c.primary.copy(.09f),
         unfocusedContainerColor = c.surface.copy(.48f),
         focusedBorderColor = c.primary,
-        unfocusedBorderColor = c.onSurface.copy(.36f),
+        unfocusedBorderColor = c.onSurface.copy(.18f),
         unfocusedLabelColor = c.onSurfaceVariant
     )
 }
 
 @Composable
 internal fun StreakBadge(count: Int) {
-    val c = MaterialTheme.colorScheme
-    Row(Modifier.glass(24, c.primary).padding(horizontal = 10.dp, vertical = 5.dp),
+    val flame = appAccents().reward
+    Row(Modifier.glass(24, flame).padding(horizontal = 10.dp, vertical = 5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-        GlassIcon(Icons.Default.LocalFireDepartment, null, Modifier.size(19.dp), c.primary)
-        Text(count.toString(), color = c.primary, fontWeight = FontWeight.Bold)
+        GlassIcon(Icons.Default.LocalFireDepartment, null, Modifier.size(19.dp), flame)
+        Text(count.toString(), color = flame, fontWeight = FontWeight.Bold)
     }
 }
