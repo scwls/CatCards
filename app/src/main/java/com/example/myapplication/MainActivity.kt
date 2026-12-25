@@ -1,16 +1,21 @@
 package com.example.myapplication
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ChatBubble
+
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import android.Manifest
+import android.R
 import com.example.myapplication.ui.theme.AppTheme
+import com.example.myapplication.ui.theme.LocalAppTheme
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.ViewCarousel
 import androidx.compose.material.icons.filled.Storage
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.ui.graphics.vector.ImageVector
-import android.R
 import android.app.Activity
 import android.app.AlarmManager
 import android.app.NotificationChannel
@@ -19,6 +24,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.compose.ui.res.stringResource
 import android.os.Bundle
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -79,9 +85,6 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -193,12 +196,9 @@ import com.google.firebase.auth.AuthResult
 import java.nio.charset.StandardCharsets
 import android.util.Log
 import android.util.Patterns
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material3.RadioButton
 import androidx.compose.runtime.key
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
@@ -618,31 +618,6 @@ fun InAppNotificationBanner(
     }
 }
 
-@Composable
-fun AvatarImage(avatar: String, modifier: Modifier = Modifier, size: Dp = 24.dp) {
-    val context = LocalContext.current
-    val resId = remember(avatar) {
-        context.resources.getIdentifier(avatar, "drawable", context.packageName)
-    }
-    if (resId != 0) {
-        Image(
-            painter = painterResource(id = resId),
-            contentDescription = "Avatar",
-            contentScale = ContentScale.Crop,
-            modifier = modifier
-                .size(size)
-                .glass(100, MaterialTheme.colorScheme.primary)
-                .padding(if (size > 48.dp) 4.dp else 2.dp)
-                .clip(CircleShape)
-        )
-    } else {
-        Text(
-            text = if (avatar.isNotBlank()) avatar else "🐱",
-            fontSize = (size.value * 0.7).sp
-        )
-    }
-}
-
 fun textToBitmap(text: String): Bitmap {
     val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textSize = 100f
@@ -795,8 +770,8 @@ class MainActivity : ComponentActivity() {
             MyApplicationTheme(theme = theme) {
                 androidx.compose.runtime.SideEffect {
                     val bars = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                    bars.isAppearanceLightStatusBars = false
-                    bars.isAppearanceLightNavigationBars = false
+                    bars.isAppearanceLightStatusBars = theme == AppTheme.PINK
+                    bars.isAppearanceLightNavigationBars = theme == AppTheme.PINK
                 }
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     Box(modifier = Modifier.fillMaxSize().ambient().padding(innerPadding)) {
@@ -930,9 +905,9 @@ private fun AuthScreen(
         label = "password-strength-color"
     )
     val passwordStatus = listOf(
-        hasEnoughLength to "Не менее 8 символов",
-        hasUppercase to "Заглавная буква",
-        hasSpecialCharacter to "Специальный знак"
+        hasEnoughLength to stringResource(com.example.myapplication.R.string.password_requirement_length),
+        hasUppercase to stringResource(com.example.myapplication.R.string.password_requirement_uppercase),
+        hasSpecialCharacter to stringResource(com.example.myapplication.R.string.password_requirement_special)
     )
     var isWaitingForVerification by remember { mutableStateOf(false) }
 
@@ -976,10 +951,10 @@ private fun AuthScreen(
                 )
                 Text(
                     text = when (passwordScore) {
-                        3 -> "Надежность пароля: высокая"
-                        2 -> "Надежность пароля: средняя"
-                        1 -> "Надежность пароля: низкая"
-                        else -> "Надежность пароля: отсутствует"
+                        3 -> stringResource(com.example.myapplication.R.string.password_strength_high)
+                        2 -> stringResource(com.example.myapplication.R.string.password_strength_medium)
+                        1 -> stringResource(com.example.myapplication.R.string.password_strength_low)
+                        else -> stringResource(com.example.myapplication.R.string.password_strength_none)
                     },
                     color = passwordColor,
                     style = MaterialTheme.typography.labelMedium,
@@ -1002,11 +977,11 @@ private fun AuthScreen(
             val normalizedEmail = email.trim()
             val normalizedUsername = username.trim()
             if (isSignUp && normalizedUsername.isBlank()) {
-                error = "Пожалуйста, введите имя пользователя"
+                error = context.getString(com.example.myapplication.R.string.error_enter_username)
             } else if (!Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
-                error = "Введите корректную электронную почту"
+                error = context.getString(com.example.myapplication.R.string.error_invalid_email)
             } else if (isSignUp && passwordScore < 3) {
-                error = "Пароль должен содержать 8 символов, заглавную букву и специальный знак"
+                error = context.getString(com.example.myapplication.R.string.error_weak_password)
             } else {
                 busy = true
                 error = null
@@ -1018,7 +993,7 @@ private fun AuthScreen(
                     if (user != null) {
                         if (isSignUp) {
                             user.sendEmailVerification()
-                            error = "Аккаунт создан! Мы отправили ссылку на $normalizedEmail. Приложение автоматически откроется после подтверждения."
+                            error = context.getString(com.example.myapplication.R.string.account_created_email_sent, normalizedEmail)
                             isWaitingForVerification = true // Запускаем цикл проверки
                             // Убрали auth.signOut(), чтобы reload() работал и мы могли проверять статус
                         } else {
@@ -1028,7 +1003,7 @@ private fun AuthScreen(
                                 onAuthenticated(user.uid, normalizedEmail, "", isSignUp)
                             } else {
                                 user.sendEmailVerification() // На всякий случай отправляем еще раз
-                                error = "Email не подтвержден. Мы отправили ссылку на $normalizedEmail. Приложение автоматически откроется после подтверждения."
+                                error = context.getString(com.example.myapplication.R.string.error_email_not_verified_email_sent, normalizedEmail)
                                 isWaitingForVerification = true
                             }
                         }
@@ -1036,20 +1011,20 @@ private fun AuthScreen(
                 }.addOnFailureListener { exception ->
                     error = when {
                         exception.message?.contains("CONFIGURATION_NOT_FOUND", ignoreCase = true) == true ->
-                            "Firebase Authentication не настроена. Включите Email/Password в Firebase Console."
+                            context.getString(com.example.myapplication.R.string.error_firebase_auth_not_configured)
                         exception.message?.contains("INVALID_LOGIN_CREDENTIALS", ignoreCase = true) == true ||
                         exception.message?.contains("INVALID_PASSWORD", ignoreCase = true) == true ||
                         exception.message?.contains("USER_NOT_FOUND", ignoreCase = true) == true ||
                         exception.message?.contains("credential is incorrect", ignoreCase = true) == true ->
-                            "Неверный email или пароль"
+                            context.getString(com.example.myapplication.R.string.error_invalid_credentials)
                         exception.message?.contains("EMAIL_EXISTS", ignoreCase = true) == true ->
-                            "Пользователь с такой почтой уже существует"
+                            context.getString(com.example.myapplication.R.string.error_email_exists)
                         else ->
-                            exception.message ?: "Не удалось выполнить операцию"
+                            exception.message ?: context.getString(com.example.myapplication.R.string.error_operation_failed)
                     }
                 }.addOnCompleteListener { busy = false }
             }
-        }, label = if (busy) "Подождите…" else if (isSignUp) "Зарегистрироваться" else "Войти")
+        }, label = if (busy) stringResource(com.example.myapplication.R.string.label_please_wait) else if (isSignUp) stringResource(com.example.myapplication.R.string.label_register) else stringResource(com.example.myapplication.R.string.label_login))
 
         val coroutineScope = rememberCoroutineScope()
         val googleAuthManager = remember { GoogleAuthManager(context) }
@@ -1092,7 +1067,7 @@ private fun AuthScreen(
                                     }
 
                                     override fun onCancelled(dbError: DatabaseError) {
-                                        error = "Ошибка базы данных: ${dbError.message}"
+                                        error = context.getString(com.example.myapplication.R.string.error_database, dbError.message)
                                         busy = false
                                     }
                                 })
@@ -1102,17 +1077,17 @@ private fun AuthScreen(
                     } catch (e: Exception) {
                         busy = false
                         if (e !is GetCredentialCancellationException) {
-                            error = "Ошибка входа через Google: ${e.message}"
+                            error = context.getString(com.example.myapplication.R.string.error_google_sign_in, e.message)
                         }
                     }
                 }
             },
-            label = "Войти через Google"
+            label = stringResource(com.example.myapplication.R.string.label_google_sign_in)
         )
 
         if (!isSignUp) {
             TextButton(onClick = { resetMessage = null; showResetDialog = true }) {
-                Text("Забыли пароль?", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                Text(stringResource(com.example.myapplication.R.string.label_forgot_password), color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1123,16 +1098,16 @@ private fun AuthScreen(
             shape = RoundedCornerShape(24.dp),
             containerColor = Color.Transparent,
             textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { if (!busy) showResetDialog = false },
-            title = { Text("Восстановление пароля") },
+            title = { Text(androidx.compose.ui.res.stringResource(com.example.myapplication.R.string.title_password_recovery)) },
             text = {
                 Column {
-                    Text("Введите email. Мы отправим письмо со ссылкой для создания нового пароля.")
+                    Text(stringResource(com.example.myapplication.R.string.desc_password_recovery))
                     OutlinedTextField(
                         colors = glassFieldColors(),
                         shape = RoundedCornerShape(20.dp),
                         value = email,
                         onValueChange = { email = it; resetMessage = null },
-                        label = { Text("Электронная почта") },
+                        label = { Text(androidx.compose.ui.res.stringResource(com.example.myapplication.R.string.label_email)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp)
                     )
@@ -1143,23 +1118,25 @@ private fun AuthScreen(
                 TextButton(enabled = !busy, onClick = {
                     val normalizedEmail = email.trim()
                     if (!Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
-                        resetMessage = "Введите корректную электронную почту"
+                        resetMessage = context.getString(com.example.myapplication.R.string.error_invalid_email)
                     } else {
                         busy = true
                         auth.setLanguageCode("ru")
                         auth.sendPasswordResetEmail(normalizedEmail)
                             .addOnSuccessListener {
-                                resetMessage = "Письмо для восстановления отправлено"
+                                resetMessage = context.getString(com.example.myapplication.R.string.msg_recovery_email_sent)
                             }
                             .addOnFailureListener { exception ->
-                                resetMessage = exception.message ?: "Не удалось отправить письмо"
+                                resetMessage = exception.message ?: context.getString(com.example.myapplication.R.string.error_recovery_email_failed)
                             }
                             .addOnCompleteListener { busy = false }
                     }
-                }) { Text("Отправить") }
+                }) { Text(stringResource(com.example.myapplication.R.string.label_send)) }
             },
             dismissButton = {
-                TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text("Закрыть") }
+                TextButton(enabled = !busy, onClick = { showResetDialog = false }) { Text(
+                    stringResource(com.example.myapplication.R.string.label_close)
+                ) }
             }
         )
     }
@@ -1389,166 +1366,56 @@ fun GuestProfileScreen(
         onBack()
     }
 
-    var userDescription by remember { mutableStateOf("") }
-    var userAvatar by remember { mutableStateOf("avatar_2") }
-    var userShortId by remember { mutableStateOf("") }
-    var userLearned by remember { mutableStateOf(0L) }
-    var userWrong by remember { mutableStateOf(0L) }
-    var userXp by remember { mutableStateOf(0) }
-    var userStreak by remember { mutableStateOf(0) }
-    var isLoading by remember { mutableStateOf(true) }
-    var showSendDeckDialog by remember { mutableStateOf(false) }
-
-    LaunchedEffect(userNickname) {
-        val dbRef = FirebaseDatabase.getInstance().getReference("users/$userNickname")
-        dbRef.addListenerForSingleValueEvent(object : ValueEventListener {
+    var profile by remember(userNickname) { mutableStateOf<DataSnapshot?>(null) }
+    var error by remember(userNickname) { mutableStateOf<String?>(null) }
+    var loading by remember(userNickname) { mutableStateOf(true) }
+    var showSendDeckDialog by remember(userNickname) { mutableStateOf(false) }
+    DisposableEffect(userNickname) {
+        val ref = FirebaseDatabase.getInstance().getReference("users/$userNickname")
+        val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
-                userDescription = snapshot.child("description").getValue(String::class.java) ?: "Пользователь пока ничего не рассказал о себе."
-                userAvatar = snapshot.child("avatar").getValue(String::class.java) ?: "🐱"
-                userShortId = snapshot.child("short_id").getValue(String::class.java) ?: ""
-                userXp = (snapshot.child("xp").value as? Number)?.toInt() ?: 0
-                userStreak = (snapshot.child("streak").value as? Number)?.toInt() ?: 0
-                
-                val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-                val lastActive = snapshot.child("last_active_date").getValue(String::class.java)
-                if (lastActive == today) {
-                    userLearned = (snapshot.child("learned_today").value as? Number)?.toLong() ?: 0L
-                    userWrong = (snapshot.child("wrong_today").value as? Number)?.toLong() ?: 0L
-                }
-                
-                isLoading = false
+                profile = snapshot
+                error = if (snapshot.exists()) null else "Профиль не найден."
+                loading = false
             }
-            override fun onCancelled(error: DatabaseError) {
-                isLoading = false
+            override fun onCancelled(databaseError: DatabaseError) {
+                error = "Не удалось загрузить профиль."
+                loading = false
             }
-        })
-    }
-
-    Column(
-        modifier = Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, bottom = 16.dp).imePadding().verticalScroll(rememberScrollState()),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassIconButton(onClick = onBack) {
-                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
-            }
-            Spacer(Modifier.width(8.dp))
-            Text("Профиль", style = MaterialTheme.typography.titleLarge)
         }
-
-        if (isLoading) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+        ref.addValueEventListener(listener)
+        onDispose { ref.removeEventListener(listener) }
+    }
+    val data = profile
+    if (!loading && error == null && data != null) {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        val activeToday = data.child("last_active_date").getValue(String::class.java) == today
+        fun number(key: String) = ((data.child(key).value as? Number)?.toLong() ?: 0L)
+            .coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
+        ProfileDashboard(
+            nickname = userNickname,
+            shortId = data.child("short_id").getValue(String::class.java).orEmpty(),
+            avatar = data.child("avatar").getValue(String::class.java) ?: "avatar_2",
+            xp = number("xp"), streak = number("streak"),
+            learned = if (activeToday) number("learned_today") else 0,
+            wrong = if (activeToday) number("wrong_today") else 0,
+            description = data.child("description").getValue(String::class.java).orEmpty(),
+            editing = false,
+            onFriends = {}, onAvatar = {}, onDescription = {}, onEdit = {},
+            onBack = onBack, onMessage = onMessageClick,
+            onSendDeck = { showSendDeckDialog = true }
+        )
+    } else {
+        Column(Modifier.fillMaxSize().padding(20.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                GlassIconButton(onClick = onBack) {
+                    GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                }
+                DeckHeading("Профиль")
             }
-        } else {
-            Spacer(modifier = Modifier.height(16.dp))
-            Box(
-                modifier = Modifier
-                    .size(100.dp)
-                    .background(MaterialTheme.colorScheme.primaryContainer, shape = CircleShape),
-                contentAlignment = Alignment.Center
-            ) {
-                AvatarImage(avatar = userAvatar, size = 96.dp)
-            }
-            
-            Spacer(modifier = Modifier.height(16.dp))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = userNickname + if (userShortId.isNotBlank()) " #$userShortId" else "",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                if (userStreak > 0) {
-                    Spacer(Modifier.width(8.dp))
-                    StreakBadge(userStreak)
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            val currentLevel = XpSystem.getLevel(userXp)
-            val nextLevel = currentLevel + 1
-            val currentLevelXp = XpSystem.getXpForLevel(currentLevel)
-            val nextLevelXp = XpSystem.getXpForLevel(nextLevel)
-            val xpProgress = if (nextLevelXp > currentLevelXp) {
-                (userXp - currentLevelXp).toFloat() / (nextLevelXp - currentLevelXp).toFloat()
-            } else 1f
-            
-            GlassCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Уровень $currentLevel", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    LinearProgressIndicator(
-                        progress = { xpProgress },
-                        modifier = Modifier.fillMaxWidth().height(8.dp),
-                        color = MaterialTheme.colorScheme.primary,
-                        trackColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text(
-                        "$userXp / $nextLevelXp XP",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(userLearned.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.tertiary)
-                    Text("Изучено за сутки", style = MaterialTheme.typography.bodySmall)
-                }
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(userWrong.toString(), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.error)
-                    Text("Ошибок за сутки", style = MaterialTheme.typography.bodySmall)
-                }
-            }
-            
-            Spacer(modifier = Modifier.height(24.dp))
-            
-            GlassCard(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(Modifier.padding(16.dp)) {
-                    Text("О себе", fontWeight = FontWeight.Bold)
-                    Text(
-                        text = userDescription,
-                        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
-                    )
-                }
-            }
-            
-            Spacer(modifier = Modifier.weight(1f))
-            
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                GlassButton(
-                    onClick = onMessageClick,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Написать", maxLines = 1)
-                }
-                
-                GlassOutlinedButton(
-                    onClick = { showSendDeckDialog = true },
-                    modifier = Modifier.weight(1.3f)
-                ) {
-                    Text("Отправить колоду", maxLines = 1, fontSize = 12.sp)
-                }
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (loading) CircularProgressIndicator()
+                else Text(error.orEmpty(), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -1606,7 +1473,7 @@ fun SendDeckDialog(
             modifier = Modifier.fillMaxWidth(),
             solid = true
         ) {
-            Column(Modifier.padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
                 DeckHeading("Отправить колоду")
                 Text("Выберите колоду для $targetUserNickname", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 16.dp))
                 
@@ -1720,7 +1587,6 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
     var selectedAvatar by remember { mutableStateOf(prefs.getString("user_avatar", "avatar_2") ?: "avatar_2") }
     var showAvatarDialog by remember { mutableStateOf(false) }
     
-    val availableAvatars = listOf("avatar_1", "avatar_2", "avatar_1797761917729", "avatar_1797761923382", "avatar_1797761924924", "avatar_1797761929473", "avatar_1797761932093", "avatar_1797762000985", "avatar_1797762039191", "avatar_1797762078530", "avatar_1797762106876", "avatar_1797762173081", "avatar_1797762226774", "avatar_1797762286072", "avatar_1797762347261", "avatar_1797762397083", "avatar_1797762478371", "avatar_1797762512728", "avatar_1797762582295", "avatar_1797762967583")
     
     val learnedToday = getLearnedToday(context)
     val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -1755,42 +1621,14 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
     )
 
     if (showAvatarDialog) {
-        AlertDialog(
-            modifier = Modifier.dialogGlass(),
-            shape = RoundedCornerShape(24.dp),
-            containerColor = Color.Transparent,
-            textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { showAvatarDialog = false },
-            title = { Text("Выберите аватарку") },
-            text = {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(3),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(availableAvatars) { avatar ->
-                        Box(
-                            modifier = Modifier
-                                .size(64.dp)
-                                .background(
-                                    if (avatar == selectedAvatar) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                    else MaterialTheme.colorScheme.surfaceVariant,
-                                    CircleShape
-                                )
-                                .clickable {
-                                    selectedAvatar = avatar
-                                    prefs.edit().putString("user_avatar", avatar).apply()
-                                    FirebaseDatabase.getInstance().getReference("users/$nickname/avatar").setValue(avatar)
-                                    showAvatarDialog = false
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            AvatarImage(avatar = avatar, size = 52.dp)
-                        }
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = { showAvatarDialog = false }) { Text("Закрыть") }
+        AvatarPicker(
+            current = selectedAvatar,
+            onDismiss = { showAvatarDialog = false },
+            onSave = { avatar ->
+                selectedAvatar = avatar
+                showAvatarDialog = false
+                prefs.edit().putString("user_avatar", avatar).apply()
+                FirebaseDatabase.getInstance().getReference("users/$nickname/avatar").setValue(avatar)
             }
         )
     }
@@ -1900,7 +1738,7 @@ fun FriendsDialog(
             modifier = Modifier.fillMaxWidth(),
             solid = true
         ) {
-            Column(Modifier.padding(20.dp)) {
+            Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState())) {
                 DeckHeading("Друзья", Modifier.padding(bottom = 14.dp))
                 
                 DeckTabs(Modifier.padding(bottom = 16.dp)) {
@@ -2149,7 +1987,7 @@ fun SettingsScreen(
     val accents = appAccents()
     val dataAccent = when (theme) {
         AppTheme.BLUE -> Color(0xFF3769AE)
-        AppTheme.OBSIDIAN -> Color(0xFFB33855)
+        AppTheme.OBSIDIAN, AppTheme.PINK -> Color(0xFFB33855)
     }
     val buttonShape = RoundedCornerShape(17.dp)
     var currentDestination by remember { mutableStateOf<String?>(null) } // null = main, "account", "notifications", "appearance", "data"
@@ -2170,14 +2008,14 @@ fun SettingsScreen(
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) {
             context.contentResolver.openOutputStream(uri)?.use { createBackup(context, it) }
-            Toast.makeText(context, "Резервная копия сохранена!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_backup_saved), Toast.LENGTH_SHORT).show()
         }
     }
     
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) {
             context.contentResolver.openInputStream(uri)?.use { restoreBackup(context, it) }
-            Toast.makeText(context, "Данные восстановлены! Пожалуйста, перезапустите приложение.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_data_restored_toast), Toast.LENGTH_LONG).show()
         }
     }
     
@@ -2187,37 +2025,37 @@ fun SettingsScreen(
             .verticalScroll(rememberScrollState())
             .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
     ) {
-        DeckHeading("Настройки", Modifier.padding(top = 6.dp, bottom = 14.dp))
+        DeckHeading(stringResource(com.example.myapplication.R.string.title_settings), Modifier.padding(top = 6.dp, bottom = 14.dp))
         
         SettingsSectionCard(
             icon = Icons.Default.Person,
             accent = accents.profile,
-            title = "Аккаунт",
-            subtitle = if (currentNickname.isNotBlank()) "Ник: $currentNickname" else "Управление профилем и паролем",
+            title = stringResource(com.example.myapplication.R.string.title_account),
+            subtitle = if (currentNickname.isNotBlank()) stringResource(com.example.myapplication.R.string.subtitle_nickname, currentNickname) else stringResource(com.example.myapplication.R.string.subtitle_account),
             onClick = { currentDestination = "account" }
         )
         
         SettingsSectionCard(
             icon = Icons.Default.Notifications,
             accent = accents.reward,
-            title = "Уведомления",
-            subtitle = "Пуш-уведомления и напоминания об учебе",
+            title = stringResource(com.example.myapplication.R.string.title_notifications),
+            subtitle = stringResource(com.example.myapplication.R.string.subtitle_notifications),
             onClick = { currentDestination = "notifications" }
         )
         
         SettingsSectionCard(
             icon = Icons.Default.Palette,
             accent = accents.settings,
-            title = "Внешний вид",
-            subtitle = "Цветовая тема приложения",
+            title = stringResource(com.example.myapplication.R.string.title_appearance),
+            subtitle = stringResource(com.example.myapplication.R.string.subtitle_appearance),
             onClick = { currentDestination = "appearance" }
         )
         
         SettingsSectionCard(
             icon = Icons.Default.Storage,
             accent = dataAccent,
-            title = "Данные",
-            subtitle = "Резервное копирование и восстановление",
+            title = stringResource(com.example.myapplication.R.string.title_data),
+            subtitle = stringResource(com.example.myapplication.R.string.subtitle_data),
             onClick = { currentDestination = "data" }
         )
     }
@@ -2236,6 +2074,7 @@ fun SettingsScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .fillMaxHeight(0.9f)
+                    .imePadding()
                     .deckPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), solid = true)
                     .padding(horizontal = 20.dp, vertical = 16.dp)
                     .verticalScroll(rememberScrollState())
@@ -2248,15 +2087,15 @@ fun SettingsScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val (titleText, sectionAccent) = when (currentDestination) {
-                        "account" -> "Аккаунт" to accents.profile
-                        "notifications" -> "Уведомления" to accents.reward
-                        "appearance" -> "Внешний вид" to accents.settings
-                        "data" -> "Данные" to dataAccent
-                        else -> "Настройки" to MaterialTheme.colorScheme.primary
+                        "account" -> stringResource(com.example.myapplication.R.string.title_account) to accents.profile
+                        "notifications" -> stringResource(com.example.myapplication.R.string.title_notifications) to accents.reward
+                        "appearance" -> stringResource(com.example.myapplication.R.string.title_appearance) to accents.settings
+                        "data" -> stringResource(com.example.myapplication.R.string.title_data) to dataAccent
+                        else -> stringResource(com.example.myapplication.R.string.title_settings) to MaterialTheme.colorScheme.primary
                     }
                     DeckHeading(titleText, accent = sectionAccent)
                     GlassIconButton(shape = RoundedCornerShape(13.dp), onClick = { currentDestination = null }) {
-                        GlassIcon(Icons.Filled.Close, contentDescription = "Закрыть")
+                        GlassIcon(Icons.Filled.Close, contentDescription = stringResource(com.example.myapplication.R.string.label_close))
                     }
                 }
 
@@ -2264,18 +2103,18 @@ fun SettingsScreen(
                     "account" -> {
                         val currentEmail = prefs.getString("email", "") ?: ""
                         if (currentEmail.isNotBlank()) {
-                            Text(text = "Email", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(text = stringResource(com.example.myapplication.R.string.label_email), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(text = currentEmail, fontWeight = FontWeight.Bold, modifier = Modifier.padding(bottom = 12.dp))
                         }
                         
-                        Text(text = "Никнейм", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = stringResource(com.example.myapplication.R.string.label_nickname), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                text = if (currentNickname.isNotBlank()) currentNickname else "не указан",
+                                text = if (currentNickname.isNotBlank()) currentNickname else stringResource(com.example.myapplication.R.string.label_not_specified),
                                 modifier = Modifier.weight(1f).padding(end = 8.dp),
                                 fontWeight = FontWeight.Bold
                             )
@@ -2284,7 +2123,7 @@ fun SettingsScreen(
                                 renameError = null
                                 showRenameDialog = true
                             }) {
-                                Text("Изменить")
+                                Text(stringResource(com.example.myapplication.R.string.label_change))
                             }
                         }
                         
@@ -2292,7 +2131,7 @@ fun SettingsScreen(
                         
                         var showPasswordDialog by remember { mutableStateOf(false) }
                         GlassOutlinedButton(shape = buttonShape, onClick = { showPasswordDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                            Text("Изменить пароль")
+                            Text(stringResource(com.example.myapplication.R.string.label_change_password))
                         }
                         if (showPasswordDialog) {
                             AlertDialog(
@@ -2300,22 +2139,22 @@ fun SettingsScreen(
                                 shape = RoundedCornerShape(24.dp),
                                 containerColor = Color.Transparent,
                                 textContentColor = MaterialTheme.colorScheme.onSurface,                                onDismissRequest = { showPasswordDialog = false },
-                                title = { Text("Смена пароля") },
-                                text = { Text("Отправить ссылку для сброса пароля на вашу почту ($currentEmail)?") },
+                                title = { Text(stringResource(com.example.myapplication.R.string.title_change_password)) },
+                                text = { Text(stringResource(com.example.myapplication.R.string.msg_send_reset_link, currentEmail)) },
                                 confirmButton = {
                                     GlassOutlinedButton(shape = buttonShape, onClick = {
                                         FirebaseAuth.getInstance().sendPasswordResetEmail(currentEmail)
                                             .addOnSuccessListener {
-                                                Toast.makeText(context, "Ссылка отправлена на почту", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_link_sent), Toast.LENGTH_SHORT).show()
                                             }
                                             .addOnFailureListener { e ->
-                                                Toast.makeText(context, "Ошибка: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(com.example.myapplication.R.string.error_generic, e.message), Toast.LENGTH_SHORT).show()
                                             }
                                         showPasswordDialog = false
-                                    }) { Text("Отправить") }
+                                    }) { Text(stringResource(com.example.myapplication.R.string.label_send)) }
                                 },
                                 dismissButton = {
-                                    GlassOutlinedButton(shape = buttonShape, onClick = { showPasswordDialog = false }) { Text("Отмена") }
+                                    GlassOutlinedButton(shape = buttonShape, onClick = { showPasswordDialog = false }) { Text(stringResource(com.example.myapplication.R.string.label_cancel)) }
                                 }
                             )
                         }
@@ -2331,7 +2170,7 @@ fun SettingsScreen(
                                     prefs.edit().clear().apply()
                                     context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
                                     context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
-                                    Toast.makeText(context, "Вы вышли из аккаунта", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_logged_out), Toast.LENGTH_SHORT).show()
                                     val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
                                     intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
                                     context.startActivity(intent)
@@ -2340,7 +2179,7 @@ fun SettingsScreen(
                             },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Выйти из аккаунта")
+                            Text(stringResource(com.example.myapplication.R.string.label_logout))
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -2357,7 +2196,7 @@ fun SettingsScreen(
                             onClick = { showDeleteConfirmDialog = true },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error)
+                            Text(if (isDeletingAccount) stringResource(com.example.myapplication.R.string.label_deleting) else stringResource(com.example.myapplication.R.string.label_delete_account), color = MaterialTheme.colorScheme.error)
                         }
 
                         if (showDeleteConfirmDialog) {
@@ -2367,8 +2206,8 @@ fun SettingsScreen(
                                 containerColor = Color.Transparent,
                                 textContentColor = MaterialTheme.colorScheme.onSurface,
                                 onDismissRequest = { if (!isDeletingAccount) showDeleteConfirmDialog = false },
-                                title = { Text("Удалить аккаунт?") },
-                                text = { Text("Это действие навсегда удалит ваш аккаунт, друзей и все данные. Для подтверждения потребуется повторная авторизация.") },
+                                title = { Text(stringResource(com.example.myapplication.R.string.title_delete_account)) },
+                                text = { Text(stringResource(com.example.myapplication.R.string.msg_delete_account_warning)) },
                                 confirmButton = {
                                     GlassOutlinedButton(shape = buttonShape,
                                         enabled = !isDeletingAccount,
@@ -2389,7 +2228,7 @@ fun SettingsScreen(
                                                                     executeFullUserDeletion(context, currentNickname, user)
                                                                 } else {
                                                                     isDeletingAccount = false
-                                                                    Toast.makeText(context, "Ошибка авторизации Google: ${reauthTask.exception?.message}", Toast.LENGTH_LONG).show()
+                                                                    Toast.makeText(context, context.getString(com.example.myapplication.R.string.error_google_auth, reauthTask.exception?.message), Toast.LENGTH_LONG).show()
                                                                 }
                                                             }
                                                         } else {
@@ -2398,7 +2237,7 @@ fun SettingsScreen(
                                                     } catch (e: Exception) {
                                                         isDeletingAccount = false
                                                         if (e !is GetCredentialCancellationException) {
-                                                            Toast.makeText(context, "Ошибка авторизации Google: ${e.message}", Toast.LENGTH_SHORT).show()
+                                                            Toast.makeText(context, context.getString(com.example.myapplication.R.string.error_google_auth, e.message), Toast.LENGTH_SHORT).show()
                                                         }
                                                     }
                                                 }
@@ -2408,10 +2247,10 @@ fun SettingsScreen(
                                                 showPasswordConfirmDialog = true
                                             }
                                         }
-                                    ) { Text("Продолжить", color = MaterialTheme.colorScheme.error) }
+                                    ) { Text(stringResource(com.example.myapplication.R.string.label_continue), color = MaterialTheme.colorScheme.error) }
                                 },
                                 dismissButton = {
-                                    GlassOutlinedButton(shape = buttonShape, enabled = !isDeletingAccount, onClick = { showDeleteConfirmDialog = false }) { Text("Отмена") }
+                                    GlassOutlinedButton(shape = buttonShape, enabled = !isDeletingAccount, onClick = { showDeleteConfirmDialog = false }) { Text(stringResource(com.example.myapplication.R.string.label_cancel)) }
                                 }
                             )
                         }
@@ -2423,23 +2262,23 @@ fun SettingsScreen(
                                 containerColor = Color.Transparent,
                                 textContentColor = MaterialTheme.colorScheme.onSurface,
                                 onDismissRequest = { if (!isDeletingAccount) showPasswordConfirmDialog = false },
-                                title = { Text("Подтверждение пароля") },
+                                title = { Text(stringResource(com.example.myapplication.R.string.title_password_confirmation)) },
                                 text = {
                                     Column {
-                                        Text("Введите ваш текущий пароль для подтверждения удаления аккаунта.")
+                                        Text(stringResource(com.example.myapplication.R.string.msg_enter_password_delete))
                                         OutlinedTextField(
                                             colors = glassFieldColors(),
                                             shape = RoundedCornerShape(20.dp),
                                             value = deletePasswordInput,
                                             onValueChange = { deletePasswordInput = it; deletePasswordError = null },
-                                            label = { Text("Текущий пароль") },
+                                            label = { Text(stringResource(com.example.myapplication.R.string.label_current_password)) },
                                             singleLine = true,
                                             visualTransformation = if (showPasswordVisibility) VisualTransformation.None else PasswordVisualTransformation(),
                                             trailingIcon = {
                                                 GlassIconButton(shape = RoundedCornerShape(13.dp), onClick = { showPasswordVisibility = !showPasswordVisibility }) {
                                                     GlassIcon(
                                                         imageVector = if (showPasswordVisibility) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                                                        contentDescription = if (showPasswordVisibility) "Скрыть пароль" else "Показать пароль"
+                                                        contentDescription = if (showPasswordVisibility) stringResource(com.example.myapplication.R.string.label_hide_password) else stringResource(com.example.myapplication.R.string.label_show_password)
                                                     )
                                                 }
                                             },
@@ -2465,7 +2304,7 @@ fun SettingsScreen(
                                                         executeFullUserDeletion(context, currentNickname, user)
                                                     } else {
                                                         isDeletingAccount = false
-                                                        deletePasswordError = "Неверный пароль"
+                                                        deletePasswordError = context.getString(com.example.myapplication.R.string.error_wrong_password)
                                                     }
                                                 }
                                             } else {
@@ -2473,10 +2312,10 @@ fun SettingsScreen(
                                                 executeFullUserDeletion(context, currentNickname, user)
                                             }
                                         }
-                                    ) { Text(if (isDeletingAccount) "Удаление..." else "Удалить аккаунт", color = MaterialTheme.colorScheme.error) }
+                                    ) { Text(if (isDeletingAccount) stringResource(com.example.myapplication.R.string.label_deleting) else stringResource(com.example.myapplication.R.string.label_delete_account), color = MaterialTheme.colorScheme.error) }
                                 },
                                 dismissButton = {
-                                    GlassOutlinedButton(shape = buttonShape, enabled = !isDeletingAccount, onClick = { showPasswordConfirmDialog = false }) { Text("Отмена") }
+                                    GlassOutlinedButton(shape = buttonShape, enabled = !isDeletingAccount, onClick = { showPasswordConfirmDialog = false }) { Text(stringResource(com.example.myapplication.R.string.label_cancel)) }
                                 }
                             )
                         }
@@ -2489,8 +2328,8 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                                Text("Уведомления о сообщениях", fontWeight = FontWeight.Bold)
-                                Text("Уведомления из чата, новые колоды и запросы в друзья", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(com.example.myapplication.R.string.title_message_notifications), fontWeight = FontWeight.Bold)
+                                Text(stringResource(com.example.myapplication.R.string.subtitle_message_notifications), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = pushEnabled,
@@ -2518,8 +2357,8 @@ fun SettingsScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                                Text("Напоминания об учебе", fontWeight = FontWeight.Bold)
-                                Text("Напоминать о ежедневном задании в 14:00 и 20:00", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(stringResource(com.example.myapplication.R.string.title_study_reminders), fontWeight = FontWeight.Bold)
+                                Text(stringResource(com.example.myapplication.R.string.subtitle_study_reminders), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             Switch(
                                 checked = studyRemindersEnabled,
@@ -2544,7 +2383,7 @@ fun SettingsScreen(
                         }
                     }
                     "appearance" -> {
-                        Text("Цветовая тема", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
+                        Text(stringResource(com.example.myapplication.R.string.title_color_theme), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                         
                         ThemePicker(theme, onThemeChange)
                     }
@@ -2565,12 +2404,12 @@ fun SettingsScreen(
                                     prefs.edit().putInt("backup_frequency", freq).apply()
                                     CloudBackupWorker.schedule(context, freq)
                                     pendingFrequencyToSet = null
-                                    cloudBackupStatus = "Авторизация пройдена. Частота бэкапа сохранена."
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.msg_auth_success_freq_saved)
                                 } ?: run {
-                                    cloudBackupStatus = "Авторизация пройдена. Повторите операцию."
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.msg_auth_success_retry)
                                 }
                             } else {
-                                cloudBackupStatus = "Ошибка авторизации или отмена"
+                                cloudBackupStatus = context.getString(com.example.myapplication.R.string.error_auth_or_cancel)
                                 isCloudWorking = false
                                 pendingFrequencyToSet = null
                             }
@@ -2579,10 +2418,10 @@ fun SettingsScreen(
                         val performCloudBackup = {
                             coroutineScope.launch {
                                 isCloudWorking = true
-                                cloudBackupStatus = "Авторизация..."
+                                cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_authorizing)
                                 try {
                                     val token = driveBackupManager.getAccessToken()
-                                    cloudBackupStatus = "Подготовка данных..."
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_preparing_data)
                                     
                                     val zipBytes = withContext(Dispatchers.IO) {
                                         val outputStream = ByteArrayOutputStream()
@@ -2590,16 +2429,16 @@ fun SettingsScreen(
                                         outputStream.toByteArray()
                                     }
                                     
-                                    cloudBackupStatus = "Загрузка в Google Drive..."
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_uploading_drive)
                                     val existingFile = driveBackupManager.findBackupFile(token, "catcards_backup.zip")
                                     driveBackupManager.uploadBackup(token, "catcards_backup.zip", zipBytes, existingFile?.first)
-                                    cloudBackupStatus = "Успешно загружено!"
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_upload_success)
                                 } catch (e: GoogleDriveBackupManager.ResolutionRequiredException) {
                                     e.pendingIntent?.intentSender?.let { sender ->
                                         authLauncher.launch(IntentSenderRequest.Builder(sender).build())
                                     }
                                 } catch (e: Exception) {
-                                    cloudBackupStatus = "Ошибка: ${e.message}"
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.error_generic, e.message)
                                 } finally {
                                     isCloudWorking = false
                                 }
@@ -2609,40 +2448,40 @@ fun SettingsScreen(
                         val performCloudRestore = {
                             coroutineScope.launch {
                                 isCloudWorking = true
-                                cloudBackupStatus = "Авторизация..."
+                                cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_authorizing)
                                 try {
                                     val token = driveBackupManager.getAccessToken()
-                                    cloudBackupStatus = "Поиск бэкапа..."
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_searching_backup)
                                     val existingFile = driveBackupManager.findBackupFile(token, "catcards_backup.zip")
                                     
                                     if (existingFile != null) {
-                                        cloudBackupStatus = "Скачивание данных..."
+                                        cloudBackupStatus = context.getString(com.example.myapplication.R.string.status_downloading_data)
                                         val zipBytes = driveBackupManager.downloadBackup(token, existingFile.first)
                                         
                                         withContext(Dispatchers.IO) {
                                             val inputStream = zipBytes.inputStream()
                                             restoreBackup(context, inputStream)
                                         }
-                                        cloudBackupStatus = "Данные восстановлены! Перезапустите приложение."
-                                        Toast.makeText(context, "Данные восстановлены! Пожалуйста, перезапустите приложение.", Toast.LENGTH_LONG).show()
+                                        cloudBackupStatus = context.getString(com.example.myapplication.R.string.msg_data_restored_restart)
+                                        Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_data_restored_toast), Toast.LENGTH_LONG).show()
                                     } else {
-                                        cloudBackupStatus = "Бэкап не найден в Google Drive."
+                                        cloudBackupStatus = context.getString(com.example.myapplication.R.string.error_backup_not_found)
                                     }
                                 } catch (e: GoogleDriveBackupManager.ResolutionRequiredException) {
                                     e.pendingIntent?.intentSender?.let { sender ->
                                         authLauncher.launch(IntentSenderRequest.Builder(sender).build())
                                     }
                                 } catch (e: Exception) {
-                                    cloudBackupStatus = "Ошибка: ${e.message}"
+                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.error_generic, e.message)
                                 } finally {
                                     isCloudWorking = false
                                 }
                             }
                         }
 
-                        Text("Локальное резервное копирование", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+                        Text(stringResource(com.example.myapplication.R.string.title_local_backup), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
                         Text(
-                            "Сохраните ваши колоды и переписки в файл .zip.",
+                            stringResource(com.example.myapplication.R.string.subtitle_local_backup),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             modifier = Modifier.padding(bottom = 16.dp)
@@ -2652,25 +2491,30 @@ fun SettingsScreen(
                                 val date = SimpleDateFormat("yyyyMMdd", Locale.US).format(Date())
                                 exportLauncher.launch("catcards_backup_$date.zip")
                             }, modifier = Modifier.weight(1f)) {
-                                Text("Экспорт")
+                                Text(stringResource(com.example.myapplication.R.string.label_export))
                             }
                             GlassOutlinedButton(shape = buttonShape, onClick = { importLauncher.launch("application/zip") }, modifier = Modifier.weight(1f)) {
-                                Text("Импорт")
+                                Text(stringResource(com.example.myapplication.R.string.label_import))
                             }
                         }
                         
                         Spacer(modifier = Modifier.height(24.dp))
                         
-                        Text("Облачный бэкап (Google Диск)", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
+                        Text(stringResource(com.example.myapplication.R.string.title_cloud_backup), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 4.dp))
                         Text(
-                            "Автоматически сохранять данные в скрытую папку приложения на Google Диске.",
+                            stringResource(com.example.myapplication.R.string.subtitle_cloud_backup),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                             modifier = Modifier.padding(bottom = 16.dp)
                         )
                         
                         DeckTabs(Modifier.padding(bottom = 16.dp), shape = buttonShape) {
-                            val options = listOf(0 to "Откл", 3 to "3 дня", 7 to "Неделя", 30 to "Месяц")
+                            val options = listOf(
+                                0 to stringResource(com.example.myapplication.R.string.label_off),
+                                3 to stringResource(com.example.myapplication.R.string.label_3_days),
+                                7 to stringResource(com.example.myapplication.R.string.label_1_week),
+                                30 to stringResource(com.example.myapplication.R.string.label_1_month)
+                            )
                             options.forEach { (days, label) ->
                                 DeckTab(
                                     shape = RoundedCornerShape(13.dp),
@@ -2689,7 +2533,7 @@ fun SettingsScreen(
                                                         authLauncher.launch(IntentSenderRequest.Builder(sender).build())
                                                     }
                                                 } catch (e: Exception) {
-                                                    cloudBackupStatus = "Ошибка авторизации: ${e.message}"
+                                                    cloudBackupStatus = context.getString(com.example.myapplication.R.string.error_auth_generic, e.message)
                                                 }
                                             }
                                         } else {
@@ -2703,10 +2547,10 @@ fun SettingsScreen(
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             GlassButton(shape = buttonShape, onClick = { performCloudBackup() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
-                                Text("В облако")
+                                Text(stringResource(com.example.myapplication.R.string.label_to_cloud))
                             }
                             GlassOutlinedButton(shape = buttonShape, onClick = { performCloudRestore() }, modifier = Modifier.weight(1f), enabled = !isCloudWorking) {
-                                Text("Из облака")
+                                Text(stringResource(com.example.myapplication.R.string.label_from_cloud))
                             }
                         }
                         
@@ -2735,7 +2579,7 @@ fun SettingsScreen(
             shape = RoundedCornerShape(24.dp),
             containerColor = Color.Transparent,
             textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { if (!isRenaming) showRenameDialog = false },
-            title = { Text("Сменить ник") },
+            title = { Text(stringResource(com.example.myapplication.R.string.title_change_nickname)) },
             text = {
                 Column {
                     OutlinedTextField(
@@ -2748,12 +2592,12 @@ fun SettingsScreen(
                                 renameError = null
                             }
                         },
-                        label = { Text("Новый ник") },
+                        label = { Text(stringResource(com.example.myapplication.R.string.label_new_nickname)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Text(
-                        "Используйте только латинские буквы, цифры и знак подчеркивания",
+                        stringResource(com.example.myapplication.R.string.msg_nickname_rules),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp)
@@ -2771,7 +2615,7 @@ fun SettingsScreen(
                     db.getReference("users/$newNickname").addListenerForSingleValueEvent(object : ValueEventListener {
                         override fun onDataChange(snapshot: DataSnapshot) {
                             if (snapshot.exists()) {
-                                renameError = "Этот ник уже занят!"
+                                renameError = context.getString(com.example.myapplication.R.string.error_nickname_taken)
                                 isRenaming = false
                             } else {
                                 db.getReference("users/$currentNickname").addListenerForSingleValueEvent(object : ValueEventListener {
@@ -2784,29 +2628,29 @@ fun SettingsScreen(
                                                 currentNickname = newNickname
                                                 showRenameDialog = false
                                                 isRenaming = false
-                                                Toast.makeText(context, "Ник успешно изменен", Toast.LENGTH_SHORT).show()
+                                                Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_nickname_changed), Toast.LENGTH_SHORT).show()
                                             } else {
-                                                renameError = "Не удалось сохранить новый ник"
+                                                renameError = context.getString(com.example.myapplication.R.string.error_save_nickname)
                                                 isRenaming = false
                                             }
                                         }
                                     }
                                     override fun onCancelled(error: DatabaseError) {
-                                        renameError = "Ошибка базы данных: ${error.message}"
+                                        renameError = context.getString(com.example.myapplication.R.string.error_database, error.message)
                                         isRenaming = false
                                     }
                                 })
                             }
                         }
                         override fun onCancelled(error: DatabaseError) {
-                            renameError = "Ошибка базы данных: ${error.message}"
+                            renameError = context.getString(com.example.myapplication.R.string.error_database, error.message)
                             isRenaming = false
                         }
                     })
-                }) { Text(if (isRenaming) "Сохранение..." else "Сохранить") }
+                }) { Text(if (isRenaming) stringResource(com.example.myapplication.R.string.status_saving) else stringResource(com.example.myapplication.R.string.label_save)) }
             },
             dismissButton = {
-                GlassOutlinedButton(shape = buttonShape, enabled = !isRenaming, onClick = { showRenameDialog = false }) { Text("Отмена") }
+                GlassOutlinedButton(shape = buttonShape, enabled = !isRenaming, onClick = { showRenameDialog = false }) { Text(stringResource(com.example.myapplication.R.string.label_cancel)) }
             }
         )
     }
@@ -2954,12 +2798,20 @@ fun ChatDetailScreen(
                 Spacer(Modifier.width(12.dp))
                 Text(
                     recipient,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
             }
         }
         
+        val outgoingTint = when (LocalAppTheme.current) {
+            AppTheme.BLUE -> Color(0xFF428DFF)
+            AppTheme.OBSIDIAN -> Color(0xFFFF509F)
+            AppTheme.PINK -> AppTheme.PINK.glow
+        }.copy(alpha = .26f)
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp),
             reverseLayout = true
@@ -2982,7 +2834,7 @@ fun ChatDetailScreen(
                         var isDownloading by remember { mutableStateOf(false) }
 
                         GlassCard(
-                            tint = if (msg.isFromMe) appAccents().chat.copy(.16f) else Color.Transparent,
+                            tint = if (msg.isFromMe) outgoingTint else Color.Transparent,
                             shape = messageShape,
                             modifier = Modifier.widthIn(max = 280.dp)
                         ) {
@@ -3039,7 +2891,7 @@ fun ChatDetailScreen(
                         }
                     } else {
                         GlassCard(
-                            tint = if (msg.isFromMe) appAccents().chat.copy(.16f) else Color.Transparent,
+                            tint = if (msg.isFromMe) outgoingTint else Color.Transparent,
                             shape = messageShape
                         ) {
                             Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -3060,77 +2912,70 @@ fun ChatDetailScreen(
         
         var showSendDeckDialog by remember { mutableStateOf(false) }
 
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedTextField(
-                    colors = glassFieldColors(),
-                    shape = RoundedCornerShape(20.dp),
-                    value = messageText,
-                    onValueChange = {
-                        if (it.length <= 500) {
-                            messageText = it
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp)) {
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val compact = maxWidth.value / androidx.compose.ui.platform.LocalDensity.current.fontScale < 320f
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        colors = glassFieldColors(),
+                        shape = RoundedCornerShape(20.dp),
+                        value = messageText,
+                        onValueChange = { if (it.length <= 500) messageText = it },
+                        modifier = Modifier.weight(1f),
+                        placeholder = {
+                            Text("Сообщение...", maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                        },
+                        maxLines = 4
+                    )
+                    if (compact) {
+                        GlassIconButton(onClick = { showSendDeckDialog = true }) {
+                            GlassIcon(Icons.Default.ViewCarousel, "Колода", tint = MaterialTheme.colorScheme.primary)
                         }
-                    },
-                    modifier = Modifier.weight(1f),
-                    placeholder = { Text("Сообщение...") },
-                    maxLines = 4,
-                    supportingText = {
-                        Text(
-                            text = "${messageText.length}/500",
-                            textAlign = TextAlign.End,
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                    } else {
+                        GlassOutlinedButton(onClick = { showSendDeckDialog = true }) {
+                            Text("Колода", maxLines = 1, fontSize = 12.sp)
+                        }
                     }
-                )
-                Spacer(Modifier.width(8.dp))
+                    GlassButton(
+                        onClick = {
+                            if (messageText.isNotBlank() && currentNickname != null) {
+                                // 1. Сохраняем локально у себя
+                                messages.add(ChatMessage(messageText, isFromMe = true))
+                                saveChatHistory(context, recipient, messages)
 
-                if (messageText.isBlank()) {
-                    GlassOutlinedButton(
-                        onClick = { showSendDeckDialog = true },
-                        modifier = Modifier.padding(bottom = 20.dp)
+                                // 2. Отправляем собеседнику в его облачный "почтовый ящик"
+                                val newMessage = mapOf(
+                                    "text" to messageText,
+                                    "timestamp" to System.currentTimeMillis()
+                                )
+                                FirebaseDatabase.getInstance().getReference("chat_inbox/$recipient/$currentNickname")
+                                    .push().setValue(newMessage)
+
+                                // Также отправляем как уведомление (существующая логика),
+                                // но добавим имя отправителя, чтобы было понятно от кого
+                                val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", "avatar_2") ?: "avatar_2"
+                                val notificationData = mapOf(
+                                    "action" to "CHAT_MESSAGE",
+                                    "sender" to currentNickname,
+                                    "message" to messageText,
+                                    "avatarId" to userAvatar
+                                )
+                                sendSmartNotification(context, recipient, notificationData)
+
+                                messageText = ""
+                            }
+                        },
+                        enabled = messageText.isNotBlank(),
+                        modifier = Modifier.width(56.dp)
                     ) {
-                        Text("Колода", maxLines = 1, fontSize = 12.sp)
+                        GlassIcon(Icons.AutoMirrored.Filled.Send, "Отправить")
                     }
-                    Spacer(Modifier.width(4.dp))
-                }
-
-                GlassButton(
-                    onClick = {
-                        if (messageText.isNotBlank() && currentNickname != null) {
-                            // 1. Сохраняем локально у себя
-                            messages.add(ChatMessage(messageText, isFromMe = true))
-                            saveChatHistory(context, recipient, messages)
-                            
-                            // 2. Отправляем собеседнику в его облачный "почтовый ящик"
-                            val newMessage = mapOf(
-                                "text" to messageText,
-                                "timestamp" to System.currentTimeMillis()
-                            )
-                            FirebaseDatabase.getInstance().getReference("chat_inbox/$recipient/$currentNickname")
-                                .push().setValue(newMessage)
-
-                            // Также отправляем как уведомление (существующая логика),
-                            // но добавим имя отправителя, чтобы было понятно от кого
-                            val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", "avatar_2") ?: "avatar_2"
-                            val notificationData = mapOf(
-                                "action" to "CHAT_MESSAGE",
-                                "sender" to currentNickname,
-                                "message" to messageText,
-                                "avatarId" to userAvatar
-                            )
-                            sendSmartNotification(context, recipient, notificationData)
-                                
-                            messageText = ""
-                        }
-                    },
-                    enabled = messageText.isNotBlank(),
-                    modifier = Modifier.padding(bottom = 20.dp)
-                ) {
-                    GlassIcon(Icons.AutoMirrored.Filled.Send, "Отправить")
                 }
             }
+            Text("${messageText.length}/500", Modifier.padding(start = 16.dp, top = 2.dp),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         if (showSendDeckDialog) {
@@ -3150,6 +2995,9 @@ fun ChatScreen(
     onChatDetailOpen: (Boolean) -> Unit = {}
 ) {
     var users by remember { mutableStateOf<Map<String, UserActivity>>(emptyMap()) }
+    var showNewChat by remember { mutableStateOf(false) }
+    var historyTimes by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
+    var friendsLoading by remember { mutableStateOf(true) }
     var usersError by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<String?>(directChatToOpen) }
     var profileToView by remember { mutableStateOf<String?>(null) }
@@ -3185,7 +3033,7 @@ fun ChatScreen(
                 override fun onDataChange(snapshot: DataSnapshot) {
                     inboxSnapshot = snapshot
                 }
-                override fun onCancelled(error: DatabaseError) {}
+                override fun onCancelled(error: DatabaseError) { usersError = error.message }
             }
             inboxRef.addValueEventListener(listener!!)
         }
@@ -3196,17 +3044,19 @@ fun ChatScreen(
         }
     }
         
-    LaunchedEffect(currentNickname) {
-        if (currentNickname == null) return@LaunchedEffect
+    DisposableEffect(currentNickname) {
+        var active = true
         usersError = null
         val db = FirebaseDatabase.getInstance()
         
         // Сначала получаем список друзей
-        db.getReference("friends/$currentNickname").addValueEventListener(object : ValueEventListener {
+        val friendsRef = db.getReference("friends/$currentNickname")
+        val friendsListener = object : ValueEventListener {
             override fun onDataChange(friendsSnapshot: DataSnapshot) {
                 val friendIds = friendsSnapshot.children.mapNotNull { it.key }
                 if (friendIds.isEmpty()) {
                     users = emptyMap()
+                    friendsLoading = false
                     return
                 }
                 
@@ -3228,18 +3078,93 @@ fun ChatScreen(
                                 )
                             }
                         }
-                        users = loadedUsers
+                        if (active) {
+                            users = loadedUsers
+                            friendsLoading = false
+                        }
                     }
 
                     override fun onCancelled(error: DatabaseError) {
-                        usersError = error.message
+                        if (active) {
+                            usersError = error.message
+                            friendsLoading = false
+                        }
                     }
                 })
             }
             override fun onCancelled(error: DatabaseError) {
                 usersError = error.message
+                friendsLoading = false
             }
-        })
+        }
+        if (!currentNickname.isNullOrBlank()) {
+            friendsRef.addValueEventListener(friendsListener)
+        } else friendsLoading = false
+        onDispose {
+            active = false
+            friendsRef.removeEventListener(friendsListener)
+        }
+    }
+
+    LaunchedEffect(currentNickname, selectedChatUser, inboxSnapshot) {
+        if (selectedChatUser == null) {
+            historyTimes = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                context.filesDir.listFiles().orEmpty()
+                    .filter { it.name.startsWith("chat_") && it.name.endsWith(".dat") }
+                    .mapNotNull { file ->
+                        val partner = file.name.removePrefix("chat_").removeSuffix(".dat")
+                        loadChatHistory(context, partner).maxOfOrNull { it.timestamp }?.let { partner to it }
+                    }.toMap()
+            }
+        }
+    }
+    val inboxTimes = inboxSnapshot?.children?.mapNotNull { node ->
+        val partner = node.key ?: return@mapNotNull null
+        node.children.mapNotNull { it.child("timestamp").getValue(Long::class.java) }
+            .maxOrNull()?.let { partner to it }
+    }?.toMap().orEmpty()
+    val conversations = (historyTimes.keys + inboxTimes.keys).sortedByDescending {
+        maxOf(historyTimes[it] ?: 0L, inboxTimes[it] ?: 0L)
+    }
+
+    if (showNewChat) {
+        Dialog(onDismissRequest = { showNewChat = false }) {
+            GlassCard(modifier = Modifier.fillMaxWidth(), solid = true) {
+                Column(Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        DeckHeading("Новый чат", Modifier.weight(1f))
+                        GlassIconButton(onClick = { showNewChat = false }, shape = RoundedCornerShape(13.dp)) {
+                            GlassIcon(Icons.Default.Close, "Закрыть")
+                        }
+                    }
+                    Text("Выберите друга", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp))
+                    when {
+                        friendsLoading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
+                        usersError != null -> Text(usersError.orEmpty(), color = MaterialTheme.colorScheme.error)
+                        users.isEmpty() -> Text("Пока нет друзей. Добавьте их через профиль.",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        else -> LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(users.toList().sortedBy { it.first.lowercase() }, key = { it.first }) { (name, activity) ->
+                                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+                                    .clickable {
+                                        showNewChat = false
+                                        selectedChatUser = name
+                                        onChatDetailOpen(true)
+                                    }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    AvatarImage(activity.avatar, size = 40.dp)
+                                    Spacer(Modifier.width(12.dp))
+                                    Text(name, Modifier.weight(1f), fontWeight = FontWeight.Bold)
+                                    GlassIcon(Icons.Default.ChatBubble, null,
+                                        tint = MaterialTheme.colorScheme.primary)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (profileToView != null) {
@@ -3264,7 +3189,13 @@ fun ChatScreen(
         )
     } else {
         Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
-            DeckHeading("Чат", Modifier.padding(top = 6.dp, bottom = 14.dp))
+            Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                DeckHeading("Чат", Modifier.weight(1f))
+                GlassIconButton(onClick = { showNewChat = true }, shape = RoundedCornerShape(17.dp)) {
+                    GlassIcon(Icons.Default.Add, "Начать чат", tint = MaterialTheme.colorScheme.primary)
+                }
+            }
             
             usersError?.let {
                 Text(
@@ -3275,21 +3206,22 @@ fun ChatScreen(
             }
             
             
-            if (users.isEmpty()) {
+            if (conversations.isEmpty()) {
                 Text(
-                    "У вас пока нет друзей в чате. Отправьте запрос из своего профиля, чтобы начать общаться!",
+                    "Переписок пока нет. Нажмите +, чтобы написать другу.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(32.dp)
                 )
             } else {
                 LazyColumn(modifier = Modifier.weight(1f)) {
-                    items(users.toList()) { (user, activity) ->
+                    items(conversations, key = { it }) { user ->
+                        val activity = users[user]
                         val friendInbox = inboxSnapshot?.child(user)
                         val unreadCount = friendInbox?.childrenCount?.toInt() ?: 0
 
                         val unreadLastTs = friendInbox?.children?.mapNotNull { it.child("timestamp").getValue(Long::class.java) }?.maxOrNull()
-                        val localLastTs = remember(user, inboxSnapshot) { loadChatHistory(context, user).lastOrNull()?.timestamp }
+                        val localLastTs = historyTimes[user]
                         val displayTime = listOfNotNull(unreadLastTs, localLastTs).maxOrNull()
 
                         GlassCard(
@@ -3314,7 +3246,7 @@ fun ChatScreen(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        AvatarImage(avatar = activity.avatar, size = 40.dp)
+                                        AvatarImage(avatar = activity?.avatar ?: "avatar_2", size = 40.dp)
                                     }
                                     Spacer(Modifier.width(14.dp))
                                     Text(user, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -3724,6 +3656,10 @@ fun FlashcardApp(
                             onModeChange = { isReverseMode = it },
                             onBlockSelected = { block -> blockForDialog = block },
                             onImportClick = { filePickerLauncher.launch("*/*") },
+                            onCreateBlock = { block ->
+                                blocks.add(block)
+                                saveBlocksToStorage(context, blocks)
+                            },
                             onDownloadClick = { downloadSharedDecks(context, blocks) },
                             availableCloudDecks = availableCloudDecks,
                             onDeleteBlock = { block ->
@@ -3995,6 +3931,7 @@ fun BlockSelectionScreen(
     onModeChange: (Boolean) -> Unit,
     onBlockSelected: (FlashcardBlock) -> Unit,
     onImportClick: () -> Unit,
+    onCreateBlock: (FlashcardBlock) -> Unit,
     onDownloadClick: () -> Unit,
     availableCloudDecks: Int,
     onDeleteBlock: (FlashcardBlock) -> Unit,
@@ -4005,29 +3942,41 @@ fun BlockSelectionScreen(
     val learnedToday = getLearnedToday(context)
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    var showAddDeck by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (showAddDeck) {
+        AddDeckDialog(
+            onDismiss = { showAddDeck = false },
+            onImport = { showAddDeck = false; onImportClick() },
+            onCreate = { block -> onCreateBlock(block); showAddDeck = false }
+        )
+    }
+
     var blockForAction by remember { mutableStateOf<FlashcardBlock?>(null) }
     var blockToDelete by remember { mutableStateOf<FlashcardBlock?>(null) }
     var blockToRename by remember { mutableStateOf<FlashcardBlock?>(null) }
     var newBlockName by remember { mutableStateOf("") }
 
-    val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
-        .getString(NICKNAME_KEY, null)
+    val profilePrefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+    val nickname = profilePrefs.getString(NICKNAME_KEY, null)
+    val avatar = profilePrefs.getString("user_avatar", "avatar_2") ?: "avatar_2"
     val c = MaterialTheme.colorScheme
     val headerControls = @Composable {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Brand()
+                AvatarImage(avatar = avatar, size = 46.dp, square = true)
                 Column(Modifier.weight(1f)) {
                     Text("CatCards", style = MaterialTheme.typography.titleLarge)
-                    Text(nickname?.let { "@$it" } ?: "Гость", maxLines = 1, fontSize = 12.sp, color = c.onSurfaceVariant)
+                    Text(nickname?.let { "@$it" } ?: "Гость", maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        fontSize = 12.sp, color = c.onSurfaceVariant)
                 }
-                DeckImportActions(availableCloudDecks, onImportClick, onDownloadClick)
+                CloudDeckButton(availableCloudDecks, onDownloadClick)
             }
             Counters(listOf("За сегодня", "Карточки", "Колоды"),
                 listOf(learnedToday, blocks.sumOf { it.cards.size }, blocks.size))
             DirectionSwitch(originalSelected = isReverseMode) { onModeChange(!isReverseMode) }
-            Row(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text("Ваши колоды", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 Text("Всего  ${blocks.size}", color = c.onSurfaceVariant, fontSize = 12.sp)
             }
@@ -4041,6 +3990,7 @@ fun BlockSelectionScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!isLandscape) item { headerControls() }
+            item { AddDeckButton { showAddDeck = true } }
             if (blocks.isEmpty()) item {
                 Text("Импортируйте CSV или загрузите колоду из облака", Modifier.fillMaxWidth().deckPanel().padding(20.dp),
                     textAlign = TextAlign.Center, color = c.onSurfaceVariant)
@@ -4092,7 +4042,7 @@ fun BlockSelectionScreen(
                     solid = true
                 ) {
                     Column(
-                        modifier = Modifier.padding(24.dp),
+                        modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
