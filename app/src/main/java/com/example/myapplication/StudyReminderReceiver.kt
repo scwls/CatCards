@@ -120,7 +120,7 @@ class StudyReminderReceiver : BroadcastReceiver() {
             notificationManager.createNotificationChannel(
                 NotificationChannel(
                     CHANNEL_ID,
-                    "Напоминания об учебе",
+                    context.getString(R.string.study_reminders_channel_name),
                     NotificationManager.IMPORTANCE_DEFAULT
                 )
             )
@@ -135,8 +135,8 @@ class StudyReminderReceiver : BroadcastReceiver() {
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("Время повторить карточки")
-            .setContentText("Откройте приложение и продолжите обучение")
+            .setContentTitle(context.getString(R.string.study_reminders_notification_title))
+            .setContentText(context.getString(R.string.study_reminders_notification_text))
             .setContentIntent(contentIntent)
             .setAutoCancel(true)
             .build()

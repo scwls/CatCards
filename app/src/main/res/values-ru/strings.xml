@@ -200,4 +200,70 @@
     <string name="your_answer">Ваш ответ...</string>
     <string name="send">Отправить</string>
     <string name="messages">Сообщения</string>
+    <!-- StudyReminderReceiver -->
+    <string name="study_reminders_channel_name">Напоминания об учебе</string>
+    <string name="study_reminders_notification_title">Время повторить карточки</string>
+    <string name="study_reminders_notification_text">Откройте приложение и продолжите обучение</string>
+
+    <!-- Theme -->
+    <string name="theme_obsidian">Обсидиан</string>
+    <string name="theme_blue">Синяя</string>
+    <string name="theme_pink">Светло-розовая</string>
+
+    <!-- AuthDesign -->
+    <string name="username">Имя пользователя</string>
+    <string name="password">Пароль</string>
+    <string name="welcome_to">Добро пожаловать в</string>
+    <string name="app_name_excl">CatCards!</string>
+    <string name="registration">Регистрация</string>
+    <string name="login">Вход</string>
+
+    <!-- ProfileDashboard -->
+    <string name="friends">Друзья</string>
+    <string name="friend_requests_available">Есть заявки в друзья</string>
+    <string name="level">Уровень</string>
+    <string name="studied_today">Изучено за сутки</string>
+    <string name="mistakes_today">Ошибок за сутки</string>
+    <string name="level_progress">Прогресс уровня %1$d%%</string>
+    <string name="profile">Профиль</string>
+    <string name="close_profile">Закрыть профиль</string>
+    <string name="change_avatar">Изменить аватар</string>
+    <string name="day_streak">Серия дней</string>
+    <string name="xp_to_next_level">+%1$d XP до Ур. %2$d</string>
+    <string name="daily_statistics">Статистика за сутки</string>
+    <string name="about_me">О себе</string>
+    <string name="edit">Редактировать</string>
+    <string name="write_about_yourself">Напишите что-нибудь о себе...</string>
+    <string name="nothing_here_tell_about_yourself">Здесь пока ничего нет. Расскажите о себе!</string>
+    <string name="user_has_not_told_about_themselves">Пользователь пока ничего не рассказал о себе.</string>
+    <string name="add_information">Добавить информацию</string>
+    <string name="write_message">Написать</string>
+    <string name="send_deck">Отправить колоду</string>
+
+    <!-- AddDeckDialog -->
+    <string name="new_deck">Новая колода</string>
+    <string name="add_deck">Добавить колоду</string>
+    <string name="choose_adding_method">Выберите способ добавления</string>
+    <string name="import_csv">Импортировать CSV</string>
+    <string name="create">Создать</string>
+    <string name="deck_name">Название колоды</string>
+    <string name="card_number">Карточка %1$d</string>
+    <string name="delete_card_number">Удалить карточку %1$d</string>
+    <string name="front_side">Оригинал</string>
+    <string name="back_side">Перевод</string>
+    <string name="add_card_button">＋ Добавить карточку</string>
+    <string name="deck_validation_error">Укажите название и заполните обе стороны каждой карточки.</string>
+    <string name="create_deck">Создать колоду</string>
+    <string name="close_without_saving">Закрыть без сохранения?</string>
+    <string name="entered_cards_will_be_lost">Введённые карточки будут потеряны.</string>
+    <string name="continue_action">Продолжить</string>
+
+    <!-- AvatarPicker -->
+    <string name="avatar_desc">Аватар</string>
+    <string name="avatar_title">Аватарка</string>
+    <string name="label_save_avatar">Сохранить</string>
+    <string name="avatar_number">Аватарка %1$d</string>
+
+    <!-- NotificationApp -->
+    <string name="developer_messages">Сообщения от разработчика</string>
 </resources>

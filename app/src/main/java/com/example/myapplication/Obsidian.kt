@@ -243,7 +243,7 @@ internal fun ThemePicker(theme: AppTheme, select: (AppTheme) -> Unit) {
                     Box(Modifier.fillMaxWidth().height(15.dp).glass(6, option.glow))
                     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(12.dp).glass(8, option.glow))
                 }
-                Text(option.title, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(option.titleRes), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 if (selected) GlassIcon(Icons.Default.CheckCircle, null, tint = c.primary)
                 else Box(Modifier.size(21.dp).border(1.dp, c.outline, CircleShape))
             }

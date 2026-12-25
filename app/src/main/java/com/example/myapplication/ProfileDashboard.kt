@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.google.firebase.database.*
 
 @Composable
@@ -46,6 +47,7 @@ private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit)
             pending.removeEventListener(requestListener)
         }
     }
+    val friendRequestsAvailableDesc = stringResource(R.string.friend_requests_available)
     val accent = MaterialTheme.colorScheme.primary
     Box {
         Row(Modifier.glass(17, accent).clickable(onClick = onClick)
@@ -53,7 +55,7 @@ private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit)
             verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Default.Group, null, Modifier.size(21.dp), tint = accent)
             Spacer(Modifier.width(6.dp))
-            Text("Друзья", color = accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+            Text(stringResource(R.string.friends), color = accent, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             if (compact && count > 0) {
                 Text("  $count", color = accent, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             } else if (names.isNotEmpty()) {
@@ -81,7 +83,7 @@ private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit)
         }
         if (requests) Box(Modifier.align(Alignment.TopEnd).size(12.dp)
             .background(Color.Red, CircleShape).border(1.dp, Color.White, CircleShape)
-            .semantics { contentDescription = "Есть заявки в друзья" })
+            .semantics { contentDescription = friendRequestsAvailableDesc })
     }
 }
 
@@ -106,7 +108,7 @@ private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float) {
             }
         }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Уровень", color = levelColor, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.level), color = levelColor, fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.Bold)
             Text("$level", color = levelColor, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 36.sp)
             Text("$xp / $next XP", Modifier.fillMaxWidth(.83f), textAlign = TextAlign.Center,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, lineHeight = 13.sp)
@@ -118,14 +120,14 @@ private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float) {
 private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
     val tint = if (correct) c.tertiary else c.error
-    val fraction = value.toFloat() / total.coerceAtLeast(1)
+    val fraction = (value.toFloat() / if (correct) 20 else total.coerceAtLeast(1)).coerceIn(0f, 1f)
     Column(modifier.profilePanel(tint, .075f).padding(15.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("$value", Modifier.weight(1f), fontSize = 30.sp, lineHeight = 36.sp, color = tint,
                 fontWeight = FontWeight.ExtraBold)
             Icon(if (correct) Icons.Default.LibraryAddCheck else Icons.Default.Error, null, tint = tint)
         }
-        Text(if (correct) "Изучено за сутки" else "Ошибок за сутки",
+        Text(if (correct) stringResource(R.string.studied_today) else stringResource(R.string.mistakes_today),
             color = c.onSurfaceVariant, fontSize = 12.sp, lineHeight = 16.sp)
         Spacer(Modifier.weight(1f))
         Canvas(Modifier.fillMaxWidth().padding(top = 10.dp).height(28.dp)) {
@@ -142,14 +144,13 @@ private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifi
                 val r = h * .42f
                 val at = Offset(w - h / 2, h / 2)
                 drawCircle(track, r, at, style = Stroke(3.dp.toPx()))
-                drawArc(tint, -90f, 360f * fraction, false, at - Offset(r,r),
-                    androidx.compose.ui.geometry.Size(2*r, 2*r), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+                if (fraction >= 1f) {
+                    drawCircle(tint, r, at, style = Stroke(3.dp.toPx()))
+                } else if (fraction > 0f) {
+                    drawArc(tint, -90f, 360f * fraction, false, at - Offset(r,r),
+                        androidx.compose.ui.geometry.Size(2*r, 2*r), style = Stroke(3.dp.toPx(), cap = StrokeCap.Butt))
+                }
             } else {
-                val stroke = 7.dp.toPx()
-                val start = Offset(stroke / 2, h - stroke / 2)
-                val end = Offset(w - stroke / 2, start.y)
-                drawLine(track, start, end, stroke, StrokeCap.Round)
-                if (fraction > 0) drawLine(tint, start, start + (end - start) * fraction, stroke, StrokeCap.Round)
                 listOf(.24f, .34f, .48f, .17f).forEachIndexed { index, bar ->
                     val x = w - (4 - index) * 6.dp.toPx()
                     drawLine(tint.copy(if (index in 1..2) .9f else .3f), Offset(x, h * .49f),
@@ -163,8 +164,9 @@ private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifi
 @Composable
 private fun Milestones(progress: Float, accent: Color) {
     val muted = MaterialTheme.colorScheme.onSurface.copy(.16f)
+    val desc = stringResource(R.string.level_progress, (progress * 100).toInt())
     Row(Modifier.fillMaxWidth().profilePanel(accent, .025f).padding(horizontal = 12.dp, vertical = 9.dp)
-        .semantics { contentDescription = "Прогресс уровня ${(progress * 100).toInt()}%" },
+        .semantics { contentDescription = desc },
         horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Default.WorkspacePremium, null, Modifier.size(21.dp), tint = accent)
         repeat(3) { index ->
@@ -182,7 +184,8 @@ private fun Milestones(progress: Float, accent: Color) {
 internal fun ProfileDashboard(
     nickname: String, shortId: String, avatar: String, xp: Int, streak: Int,
     learned: Int, wrong: Int, description: String, editing: Boolean,
-    onFriends: () -> Unit, onAvatar: () -> Unit, onDescription: (String) -> Unit, onEdit: () -> Unit
+    onFriends: () -> Unit, onAvatar: () -> Unit, onDescription: (String) -> Unit, onEdit: () -> Unit,
+    onBack: (() -> Unit)? = null, onMessage: (() -> Unit)? = null, onSendDeck: (() -> Unit)? = null
 ) {
     val c = MaterialTheme.colorScheme
     val accent = appAccents().profile
@@ -197,22 +200,32 @@ internal fun ProfileDashboard(
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-            DeckHeading("Профиль")
-            FriendsPill(nickname, compact, onFriends)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (onBack != null) {
+                    GlassIconButton(onClick = onBack, shape = RoundedCornerShape(13.dp)) {
+                        Icon(Icons.Default.Close, stringResource(R.string.close_profile), Modifier.size(18.dp))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                }
+                DeckHeading(stringResource(R.string.profile))
+            }
+            if (onBack == null) FriendsPill(nickname, compact, onFriends)
         }
-        Row(Modifier.fillMaxWidth().profilePanel(accent, .04f).padding(if (compact) 12.dp else 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        FlowRow(Modifier.fillMaxWidth().profilePanel(accent, .04f).padding(if (compact) 12.dp else 16.dp),
+            maxItemsInEachRow = if (compact) 1 else 2,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            Column(if (compact) Modifier.fillMaxWidth() else Modifier.weight(1.25f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 val diameter = if (compact) 86.dp else 104.dp
-                Box(Modifier.size(diameter).clickable(onClick = onAvatar), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(diameter).then(if (onBack == null) Modifier.clickable(onClick = onAvatar) else Modifier), contentAlignment = Alignment.Center) {
                     Box(Modifier.fillMaxSize().border(2.dp, c.primary.copy(.48f), CircleShape).padding(6.dp)
                         .border(2.dp, c.primary, CircleShape), contentAlignment = Alignment.Center) {
                         AvatarImage(avatar, size = diameter - 16.dp)
                     }
-                    Box(Modifier.align(Alignment.BottomEnd).offset(1.dp, 1.dp)
+                    if (onBack == null) Box(Modifier.align(Alignment.BottomEnd).offset(1.dp, 1.dp)
                         .size(32.dp).background(c.surface, CircleShape).glass(20, accent),
                         contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Edit, "Изменить аватар", Modifier.size(17.dp))
+                        Icon(Icons.Default.Edit, stringResource(R.string.change_avatar), Modifier.size(17.dp))
                     }
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -220,26 +233,31 @@ internal fun ProfileDashboard(
                         fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
                     Row(Modifier.glass(22, c.error).padding(horizontal = 8.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.LocalFireDepartment, "Серия дней", Modifier.size(16.dp), tint = c.error)
+                        Icon(Icons.Default.LocalFireDepartment, stringResource(R.string.day_streak), Modifier.size(16.dp), tint = c.error)
                         Text("$streak", color = c.error, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
             }
-            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 LevelRing(level, xp, next, progress)
                 Spacer(Modifier.height(6.dp))
-                Text("+${next - xp} XP до Ур. ${level + 1}", color = c.onSurfaceVariant,
+                Text(stringResource(R.string.xp_to_next_level, next - xp, level + 1), color = c.onSurfaceVariant,
                     fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
             }
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Icon(Icons.Default.WorkspacePremium, null, Modifier.size(21.dp), tint = accent)
-            Text("Статистика за сутки", fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            Text(stringResource(R.string.daily_statistics), fontWeight = FontWeight.Bold, fontSize = 17.sp)
         }
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            DailyStat(learned, learned + wrong, true, Modifier.weight(1f).fillMaxHeight())
-            DailyStat(wrong, learned + wrong, false, Modifier.weight(1f).fillMaxHeight())
+        if (compact) {
+            DailyStat(learned, learned + wrong, true, Modifier.fillMaxWidth())
+            DailyStat(wrong, learned + wrong, false, Modifier.fillMaxWidth())
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                DailyStat(learned, learned + wrong, true, Modifier.weight(1f).fillMaxHeight())
+                DailyStat(wrong, learned + wrong, false, Modifier.weight(1f).fillMaxHeight())
+            }
         }
         Milestones(progress, appAccents().reward)
         Box(Modifier.fillMaxWidth().profilePanel(appAccents().decks).padding(horizontal = 16.dp, vertical = 12.dp)) {
@@ -249,26 +267,40 @@ internal fun ProfileDashboard(
                 tint = accent.copy(.16f))
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("О себе", Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    GlassIconButton(onClick = onEdit) {
+                    Text(stringResource(R.string.about_me), Modifier.weight(1f), fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    if (onBack == null) GlassIconButton(onClick = onEdit) {
                         Icon(if (editing) Icons.Default.Check else Icons.Default.Edit,
-                            if (editing) "Сохранить" else "Редактировать", Modifier.size(18.dp))
+                            if (editing) stringResource(R.string.label_save) else stringResource(R.string.edit), Modifier.size(18.dp))
                     }
                 }
-                if (editing) {
+                if (editing && onBack == null) {
                     OutlinedTextField(value = description, onValueChange = onDescription,
                         modifier = Modifier.fillMaxWidth(), colors = glassFieldColors(),
                         shape = RoundedCornerShape(20.dp), maxLines = 5,
-                        placeholder = { Text("Напишите что-нибудь о себе...") })
+                        placeholder = { Text(stringResource(R.string.write_about_yourself)) })
                 } else {
-                    Text(description.ifBlank { "Здесь пока ничего нет. Расскажите о себе!" },
+                    Text(description.ifBlank { if (onBack == null) stringResource(R.string.nothing_here_tell_about_yourself) else stringResource(R.string.user_has_not_told_about_themselves) },
                         color = if (description.isBlank()) c.onSurfaceVariant else c.onSurface)
-                    if (description.isBlank()) {
+                    if (description.isBlank() && onBack == null) {
                         TextButton(onClick = onEdit, modifier = Modifier.glass(28),
                             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
-                            Text("Добавить информацию", color = c.onSurface, fontSize = 13.sp)
+                            Text(stringResource(R.string.add_information), color = c.onSurface, fontSize = 13.sp)
                         }
                     }
+                }
+            }
+        }
+        if (onMessage != null && onSendDeck != null) {
+            FlowRow(Modifier.fillMaxWidth(), maxItemsInEachRow = if (compact) 1 else 2,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GlassButton(onClick = onMessage, shape = RoundedCornerShape(17.dp),
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
+                    Text(stringResource(R.string.write_message), textAlign = TextAlign.Center)
+                }
+                GlassOutlinedButton(onClick = onSendDeck, shape = RoundedCornerShape(17.dp),
+                    modifier = if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f)) {
+                    Text(stringResource(R.string.send_deck), textAlign = TextAlign.Center)
                 }
             }
         }

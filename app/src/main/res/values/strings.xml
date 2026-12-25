@@ -204,4 +204,70 @@
     <string name="your_answer">Your answer...</string>
     <string name="send">Send</string>
     <string name="messages">Messages</string>
+    <!-- StudyReminderReceiver -->
+    <string name="study_reminders_channel_name">Study reminders</string>
+    <string name="study_reminders_notification_title">Time to review cards</string>
+    <string name="study_reminders_notification_text">Open the app and continue studying</string>
+
+    <!-- Theme -->
+    <string name="theme_obsidian">Obsidian</string>
+    <string name="theme_blue">Blue</string>
+    <string name="theme_pink">Light pink</string>
+
+    <!-- AuthDesign -->
+    <string name="username">Username</string>
+    <string name="password">Password</string>
+    <string name="welcome_to">Welcome to</string>
+    <string name="app_name_excl">CatCards!</string>
+    <string name="registration">Registration</string>
+    <string name="login">Log in</string>
+
+    <!-- ProfileDashboard -->
+    <string name="friends">Friends</string>
+    <string name="friend_requests_available">Friend requests available</string>
+    <string name="level">Level</string>
+    <string name="studied_today">Studied today</string>
+    <string name="mistakes_today">Mistakes today</string>
+    <string name="level_progress">Level progress %1$d%%</string>
+    <string name="profile">Profile</string>
+    <string name="close_profile">Close profile</string>
+    <string name="change_avatar">Change avatar</string>
+    <string name="day_streak">Day streak</string>
+    <string name="xp_to_next_level">+%1$d XP to Lvl %2$d</string>
+    <string name="daily_statistics">Daily statistics</string>
+    <string name="about_me">About me</string>
+    <string name="edit">Edit</string>
+    <string name="write_about_yourself">Write something about yourself...</string>
+    <string name="nothing_here_tell_about_yourself">Nothing here yet. Tell us about yourself!</string>
+    <string name="user_has_not_told_about_themselves">The user has not told anything about themselves yet.</string>
+    <string name="add_information">Add information</string>
+    <string name="write_message">Write a message</string>
+    <string name="send_deck">Send deck</string>
+
+    <!-- AddDeckDialog -->
+    <string name="new_deck">New deck</string>
+    <string name="add_deck">Add deck</string>
+    <string name="choose_adding_method">Choose adding method</string>
+    <string name="import_csv">Import CSV</string>
+    <string name="create">Create</string>
+    <string name="deck_name">Deck name</string>
+    <string name="card_number">Card %1$d</string>
+    <string name="delete_card_number">Delete card %1$d</string>
+    <string name="front_side">Front</string>
+    <string name="back_side">Back</string>
+    <string name="add_card_button">＋ Add card</string>
+    <string name="deck_validation_error">Provide a name and fill out both sides of each card.</string>
+    <string name="create_deck">Create deck</string>
+    <string name="close_without_saving">Close without saving?</string>
+    <string name="entered_cards_will_be_lost">Entered cards will be lost.</string>
+    <string name="continue_action">Continue</string>
+
+    <!-- AvatarPicker -->
+    <string name="avatar_desc">Avatar</string>
+    <string name="avatar_title">Avatar</string>
+    <string name="label_save_avatar">Save</string>
+    <string name="avatar_number">Avatar %1$d</string>
+
+    <!-- NotificationApp -->
+    <string name="developer_messages">Developer messages</string>
 </resources>

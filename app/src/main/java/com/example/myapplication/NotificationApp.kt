@@ -19,7 +19,7 @@ fun createAdminNotificationChannel(context: Context) {
         manager.createNotificationChannel(
             NotificationChannel(
                 "admin_msg_v2",
-                "Сообщения от разработчика",
+                context.getString(R.string.developer_messages),
                 NotificationManager.IMPORTANCE_HIGH
             )
         )

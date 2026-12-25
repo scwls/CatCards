@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 
 @Composable
 internal fun AuthForm(content: @Composable ColumnScope.() -> Unit) {
@@ -33,10 +34,10 @@ internal fun AuthForm(content: @Composable ColumnScope.() -> Unit) {
         verticalArrangement = Arrangement.Center
     ) {
         Column(Modifier.widthIn(max = 440.dp).fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Добро пожаловать в", color = c.onSurface.copy(.84f), fontSize = 25.sp,
+            Text(stringResource(R.string.welcome_to), color = c.onSurface.copy(.84f), fontSize = 25.sp,
                 lineHeight = 31.sp, letterSpacing = (-.6).sp, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center)
-            Text("CatCards!", color = c.onSurface, fontSize = 27.sp, lineHeight = 34.sp,
+            Text(stringResource(R.string.app_name_excl), color = c.onSurface, fontSize = 27.sp, lineHeight = 34.sp,
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-.6).sp)
             Spacer(Modifier.height(24.dp))
             content()
@@ -54,7 +55,7 @@ internal fun AuthTabs(signUp: Boolean, enabled: Boolean, onSelect: (Boolean) -> 
                     Icon(Icons.Outlined.Check, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                 }
-                Text(if (registration) "Регистрация" else "Вход", fontWeight = FontWeight.Bold,
+                Text(if (registration) stringResource(R.string.registration) else stringResource(R.string.login), fontWeight = FontWeight.Bold,
                     fontSize = 14.sp, textAlign = TextAlign.Center)
             }
         }
@@ -80,7 +81,7 @@ private fun AuthField(
         trailingIcon = if (toggle == null) null else ({
             IconButton(onClick = toggle) {
                 Icon(if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                    if (visible) "Скрыть пароль" else "Показать пароль", tint = ink.copy(.72f))
+                    if (visible) stringResource(R.string.label_hide_password) else stringResource(R.string.label_show_password), tint = ink.copy(.72f))
             }
         }),
         visualTransformation = if (toggle != null && !visible) PasswordVisualTransformation() else VisualTransformation.None,
@@ -96,9 +97,9 @@ internal fun AuthFields(
     onName: (String) -> Unit, onEmail: (String) -> Unit, onPassword: (String) -> Unit, toggle: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(if (signUp) 14.dp else 22.dp)) {
-        if (signUp) AuthField(name, onName, "Имя пользователя", Icons.Outlined.Person, KeyboardType.Text)
-        AuthField(email, onEmail, "Электронная почта", Icons.Outlined.Email, KeyboardType.Email)
-        AuthField(password, onPassword, "Пароль", Icons.Outlined.Lock, KeyboardType.Password, visible, toggle)
+        if (signUp) AuthField(name, onName, stringResource(R.string.username), Icons.Outlined.Person, KeyboardType.Text)
+        AuthField(email, onEmail, stringResource(R.string.label_email), Icons.Outlined.Email, KeyboardType.Email)
+        AuthField(password, onPassword, stringResource(R.string.password), Icons.Outlined.Lock, KeyboardType.Password, visible, toggle)
     }
 }
 
