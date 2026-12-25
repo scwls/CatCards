@@ -105,4 +105,33 @@
     <string name="msg_nickname_changed">Ник успешно изменен</string>
     <string name="status_saving">Сохранение...</string>
     <string name="label_save">Сохранить</string>
+    <!-- GuestProfileScreen & ProfileScreen -->
+    <string name="guest_profile_not_found">Профиль не найден.</string>
+    <string name="guest_profile_failed_to_load">Не удалось загрузить профиль.</string>
+    <string name="guest_profile_title">Профиль</string>
+    <string name="profile_default_user">Пользователь</string>
+
+    <!-- SendDeckDialog -->
+    <string name="deck_sent_success_format">Колода «%1$s» отправлена %2$s!</string>
+    <string name="deck_failed_to_read_file">Не удалось прочитать карточки из файла</string>
+    <string name="send_deck_title">Отправить колоду</string>
+    <string name="send_deck_select_for_format">Выберите колоду для %1$s</string>
+    <string name="send_deck_no_saved_decks">У вас пока нет сохраненных колод</string>
+    <string name="send_deck_items_count">шт.</string>
+    <string name="send_deck_from_file_csv">Из файла (.csv)</string>
+
+    <!-- BlockSelectionScreen -->
+    <string name="block_selection_guest">Гость</string>
+    <string name="block_selection_today">За сегодня</string>
+    <string name="block_selection_cards">Карточки</string>
+    <string name="block_selection_decks">Колоды</string>
+    <string name="block_selection_your_decks">Ваши колоды</string>
+    <string name="block_selection_total_format">Всего  %1$d</string>
+    <string name="block_selection_import_or_download">Импортируйте CSV или загрузите колоду из облака</string>
+    <string name="block_selection_rename">Переименовать</string>
+    <string name="block_selection_delete">Удалить</string>
+    <string name="block_selection_rename_dialog_title">Переименовать колоду</string>
+    <string name="block_selection_delete_dialog_title">Удалить колоду?</string>
+    <string name="block_selection_delete_dialog_message_format">Вы действительно хотите удалить колоду «%1$s»? Это действие нельзя отменить.</string>
+    <string name="label_back">Назад</string>
 </resources>

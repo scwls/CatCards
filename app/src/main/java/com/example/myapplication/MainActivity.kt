@@ -7,7 +7,6 @@ import androidx.compose.material.icons.filled.ChatBubble
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.BorderStroke
 import android.Manifest
-import android.R
 import com.example.myapplication.ui.theme.AppTheme
 import com.example.myapplication.ui.theme.LocalAppTheme
 import androidx.compose.material.icons.filled.Notifications
@@ -709,7 +708,7 @@ fun showAdminMessageNotification(
 
     val action: NotificationCompat.Action =
         NotificationCompat.Action.Builder(
-            R.drawable.ic_dialog_info, // Иконка (в современных Android не отображается)
+            android.R.drawable.ic_dialog_info, // Иконка (в современных Android не отображается)
             "Ответить",
             replyPendingIntent
         )
@@ -719,7 +718,7 @@ fun showAdminMessageNotification(
     // -------------------------------------
 
     val notification = NotificationCompat.Builder(context, channelId)
-        .setSmallIcon(R.drawable.ic_dialog_info)
+        .setSmallIcon(android.R.drawable.ic_dialog_info)
         .setStyle(messagingStyle)
         .addAction(action)
         .setContentIntent(pendingIntent)
@@ -1370,16 +1369,17 @@ fun GuestProfileScreen(
     var error by remember(userNickname) { mutableStateOf<String?>(null) }
     var loading by remember(userNickname) { mutableStateOf(true) }
     var showSendDeckDialog by remember(userNickname) { mutableStateOf(false) }
+    val context = LocalContext.current
     DisposableEffect(userNickname) {
         val ref = FirebaseDatabase.getInstance().getReference("users/$userNickname")
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 profile = snapshot
-                error = if (snapshot.exists()) null else "Профиль не найден."
+                error = if (snapshot.exists()) null else context.getString(R.string.guest_profile_not_found)
                 loading = false
             }
             override fun onCancelled(databaseError: DatabaseError) {
-                error = "Не удалось загрузить профиль."
+                error = context.getString(R.string.guest_profile_failed_to_load)
                 loading = false
             }
         }
@@ -1409,9 +1409,9 @@ fun GuestProfileScreen(
         Column(Modifier.fillMaxSize().padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 GlassIconButton(onClick = onBack) {
-                    GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                    GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.label_back))
                 }
-                DeckHeading("Профиль")
+                DeckHeading(stringResource(R.string.guest_profile_title))
             }
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (loading) CircularProgressIndicator()
@@ -1453,7 +1453,7 @@ fun SendDeckDialog(
                     cards = cards,
                     onSuccess = {
                         isSending = false
-                        Toast.makeText(context, "Колода «$name» отправлена $targetUserNickname!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, context.getString(R.string.deck_sent_success_format, name, targetUserNickname), Toast.LENGTH_SHORT).show()
                         onDismiss()
                     },
                     onFailure = { err ->
@@ -1463,7 +1463,7 @@ fun SendDeckDialog(
                 )
             } else {
                 isSending = false
-                sendStatusMessage = "Не удалось прочитать карточки из файла"
+                sendStatusMessage = context.getString(R.string.deck_failed_to_read_file)
             }
         }
     }
@@ -1474,14 +1474,14 @@ fun SendDeckDialog(
             solid = true
         ) {
             Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
-                DeckHeading("Отправить колоду")
-                Text("Выберите колоду для $targetUserNickname", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 16.dp))
+                DeckHeading(stringResource(R.string.send_deck_title))
+                Text(stringResource(R.string.send_deck_select_for_format, targetUserNickname), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 16.dp))
                 
                 if (isSending) {
                     CircularProgressIndicator(modifier = Modifier.padding(16.dp))
                 } else {
                     if (myBlocks.isEmpty()) {
-                        Text("У вас пока нет сохраненных колод", color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
+                        Text(stringResource(R.string.send_deck_no_saved_decks), color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(vertical = 12.dp))
                     } else {
                         LazyColumn(modifier = Modifier.heightIn(max = 200.dp)) {
                             items(myBlocks) { block ->
@@ -1499,7 +1499,7 @@ fun SendDeckDialog(
                                                 cards = block.cards,
                                                 onSuccess = {
                                                     isSending = false
-                                                    Toast.makeText(context, "Колода «${block.name}» отправлена $targetUserNickname!", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, context.getString(R.string.deck_sent_success_format, block.name, targetUserNickname), Toast.LENGTH_SHORT).show()
                                                     onDismiss()
                                                 },
                                                 onFailure = { err ->
@@ -1515,7 +1515,7 @@ fun SendDeckDialog(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(block.name, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                        Text("${block.cards.size} шт.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text("${block.cards.size} ${stringResource(R.string.send_deck_items_count)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                             }
@@ -1528,7 +1528,7 @@ fun SendDeckDialog(
                         onClick = { csvPicker.launch("*/*") },
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Из файла (.csv)")
+                        Text(stringResource(R.string.send_deck_from_file_csv))
                     }
                 }
                 
@@ -1543,7 +1543,7 @@ fun SendDeckDialog(
                     enabled = !isSending,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("Отмена")
+                    Text(stringResource(R.string.label_cancel))
                 }
             }
         }
@@ -1554,7 +1554,8 @@ fun SendDeckDialog(
 fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val prefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
-    val nickname = prefs.getString(NICKNAME_KEY, "Пользователь") ?: "Пользователь"
+    val defaultUser = stringResource(R.string.profile_default_user)
+    val nickname = prefs.getString(NICKNAME_KEY, defaultUser) ?: defaultUser
     val shortId = prefs.getString("short_id", "") ?: ""
     
     var profileToView by remember { mutableStateOf<String?>(null) }
@@ -3967,18 +3968,18 @@ fun BlockSelectionScreen(
                 AvatarImage(avatar = avatar, size = 46.dp, square = true)
                 Column(Modifier.weight(1f)) {
                     Text("CatCards", style = MaterialTheme.typography.titleLarge)
-                    Text(nickname?.let { "@$it" } ?: "Гость", maxLines = 1,
+                    Text(nickname?.let { "@$it" } ?: stringResource(R.string.block_selection_guest), maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         fontSize = 12.sp, color = c.onSurfaceVariant)
                 }
                 CloudDeckButton(availableCloudDecks, onDownloadClick)
             }
-            Counters(listOf("За сегодня", "Карточки", "Колоды"),
+            Counters(listOf(stringResource(R.string.block_selection_today), stringResource(R.string.block_selection_cards), stringResource(R.string.block_selection_decks)),
                 listOf(learnedToday, blocks.sumOf { it.cards.size }, blocks.size))
             DirectionSwitch(originalSelected = isReverseMode) { onModeChange(!isReverseMode) }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text("Ваши колоды", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                Text("Всего  ${blocks.size}", color = c.onSurfaceVariant, fontSize = 12.sp)
+                Text(stringResource(R.string.block_selection_your_decks), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.block_selection_total_format, blocks.size), color = c.onSurfaceVariant, fontSize = 12.sp)
             }
         }
     }
@@ -3992,7 +3993,7 @@ fun BlockSelectionScreen(
             if (!isLandscape) item { headerControls() }
             item { AddDeckButton { showAddDeck = true } }
             if (blocks.isEmpty()) item {
-                Text("Импортируйте CSV или загрузите колоду из облака", Modifier.fillMaxWidth().deckPanel().padding(20.dp),
+                Text(stringResource(R.string.block_selection_import_or_download), Modifier.fillMaxWidth().deckPanel().padding(20.dp),
                     textAlign = TextAlign.Center, color = c.onSurfaceVariant)
             }
             itemsIndexed(
@@ -4059,7 +4060,7 @@ fun BlockSelectionScreen(
                                 blockForAction = null
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        ) { Text("Переименовать") }
+                        ) { Text(stringResource(R.string.block_selection_rename)) }
                         GlassButton(
                             onClick = {
                                 blockToDelete = blockForAction
@@ -4067,11 +4068,11 @@ fun BlockSelectionScreen(
                             },
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        ) { Text("Удалить") }
+                        ) { Text(stringResource(R.string.block_selection_delete)) }
                         TextButton(
                             onClick = { blockForAction = null },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("Отмена", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        ) { Text(stringResource(R.string.label_cancel), color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                 }
             }
@@ -4083,7 +4084,7 @@ fun BlockSelectionScreen(
                 shape = RoundedCornerShape(24.dp),
                 containerColor = Color.Transparent,
                 textContentColor = MaterialTheme.colorScheme.onSurface,                onDismissRequest = { blockToRename = null },
-                title = { Text("Переименовать колоду") },
+                title = { Text(stringResource(R.string.block_selection_rename_dialog_title)) },
                 text = {
                     OutlinedTextField(
                         colors = glassFieldColors(),
@@ -4098,10 +4099,10 @@ fun BlockSelectionScreen(
                     TextButton(onClick = {
                         if (newBlockName.isNotBlank()) onRenameBlock(blockToRename!!, newBlockName)
                         blockToRename = null
-                    }) { Text("Сохранить") }
+                    }) { Text(stringResource(R.string.label_save)) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { blockToRename = null }) { Text("Отмена") }
+                    TextButton(onClick = { blockToRename = null }) { Text(stringResource(R.string.label_cancel)) }
                 }
             )
         }
@@ -4112,16 +4113,16 @@ fun BlockSelectionScreen(
                 shape = RoundedCornerShape(24.dp),
                 containerColor = Color.Transparent,
                 textContentColor = MaterialTheme.colorScheme.onSurface,                onDismissRequest = { blockToDelete = null },
-                title = { Text("Удалить колоду?") },
-                text = { Text("Вы действительно хотите удалить колоду «${blockToDelete!!.name}»? Это действие нельзя отменить.") },
+                title = { Text(stringResource(R.string.block_selection_delete_dialog_title)) },
+                text = { Text(stringResource(R.string.block_selection_delete_dialog_message_format, blockToDelete!!.name)) },
                 confirmButton = {
                     TextButton(onClick = {
                         onDeleteBlock(blockToDelete!!)
                         blockToDelete = null
-                    }) { Text("Удалить", color = MaterialTheme.colorScheme.error) }
+                    }) { Text(stringResource(R.string.block_selection_delete), color = MaterialTheme.colorScheme.error) }
                 },
                 dismissButton = {
-                    TextButton(onClick = { blockToDelete = null }) { Text("Отмена") }
+                    TextButton(onClick = { blockToDelete = null }) { Text(stringResource(R.string.label_cancel)) }
                 }
             )
         }

@@ -108,4 +108,34 @@
     <string name="msg_nickname_changed">Nickname changed successfully</string>
     <string name="status_saving">Saving...</string>
     <string name="label_save">Save</string>
+
+    <!-- GuestProfileScreen & ProfileScreen -->
+    <string name="guest_profile_not_found">Profile not found.</string>
+    <string name="guest_profile_failed_to_load">Failed to load profile.</string>
+    <string name="guest_profile_title">Profile</string>
+    <string name="profile_default_user">User</string>
+
+    <!-- SendDeckDialog -->
+    <string name="deck_sent_success_format">Deck «%1$s» sent to %2$s!</string>
+    <string name="deck_failed_to_read_file">Failed to read cards from file</string>
+    <string name="send_deck_title">Send Deck</string>
+    <string name="send_deck_select_for_format">Select deck for %1$s</string>
+    <string name="send_deck_no_saved_decks">You have no saved decks yet</string>
+    <string name="send_deck_items_count">items</string>
+    <string name="send_deck_from_file_csv">From file (.csv)</string>
+
+    <!-- BlockSelectionScreen -->
+    <string name="block_selection_guest">Guest</string>
+    <string name="block_selection_today">Today</string>
+    <string name="block_selection_cards">Cards</string>
+    <string name="block_selection_decks">Decks</string>
+    <string name="block_selection_your_decks">Your decks</string>
+    <string name="block_selection_total_format">Total %1$d</string>
+    <string name="block_selection_import_or_download">Import CSV or download a deck from the cloud</string>
+    <string name="block_selection_rename">Rename</string>
+    <string name="block_selection_delete">Delete</string>
+    <string name="block_selection_rename_dialog_title">Rename deck</string>
+    <string name="block_selection_delete_dialog_title">Delete deck?</string>
+    <string name="block_selection_delete_dialog_message_format">Are you sure you want to delete the deck «%1$s»? This action cannot be undone.</string>
+    <string name="label_back">Back</string>
 </resources>
