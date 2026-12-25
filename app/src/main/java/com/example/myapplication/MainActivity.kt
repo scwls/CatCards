@@ -2781,7 +2781,7 @@ fun ChatDetailScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             GlassIconButton(onClick = onBack) {
-                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, "Назад")
+                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.label_back))
             }
             Spacer(Modifier.width(8.dp))
             Row(
@@ -2830,7 +2830,8 @@ fun ChatDetailScreen(
                     )
                     if (msg.text.startsWith("DECK:::")) {
                         val parts = msg.text.split(":::")
-                        val deckName = parts.getOrNull(1) ?: "Колода"
+                        val defaultDeckName = stringResource(R.string.chat_deck)
+                        val deckName = parts.getOrNull(1) ?: defaultDeckName
                         val cardCount = parts.getOrNull(2) ?: "0"
                         var isDownloading by remember { mutableStateOf(false) }
 
@@ -2844,8 +2845,8 @@ fun ChatDetailScreen(
                                     GlassIcon(Icons.Default.ViewCarousel, null, Modifier.size(28.dp), MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Column {
-                                        Text(text = "Колода «$deckName»", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                                        Text(text = "$cardCount карточек", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(text = stringResource(R.string.chat_deck_name_template, deckName), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                                        Text(text = stringResource(R.string.chat_card_count_template, cardCount), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                 }
                                 
@@ -2862,7 +2863,7 @@ fun ChatDetailScreen(
                                                 blocks = blocks,
                                                 onSuccess = { name ->
                                                     isDownloading = false
-                                                    Toast.makeText(context, "Колода «$name» добавлена на экран колод!", Toast.LENGTH_SHORT).show()
+                                                    Toast.makeText(context, context.getString(R.string.chat_deck_added_template, name), Toast.LENGTH_SHORT).show()
                                                 },
                                                 onFailure = { err ->
                                                     isDownloading = false
@@ -2876,7 +2877,7 @@ fun ChatDetailScreen(
                                         if (isDownloading) {
                                             CircularProgressIndicator(modifier = Modifier.size(16.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                                         } else {
-                                            Text("Скачать", fontSize = 12.sp)
+                                            Text(stringResource(R.string.chat_download), fontSize = 12.sp)
                                         }
                                     }
                                 }
@@ -2925,18 +2926,18 @@ fun ChatDetailScreen(
                         onValueChange = { if (it.length <= 500) messageText = it },
                         modifier = Modifier.weight(1f),
                         placeholder = {
-                            Text("Сообщение...", maxLines = 1,
+                            Text(stringResource(R.string.chat_message_placeholder), maxLines = 1,
                                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                         },
                         maxLines = 4
                     )
                     if (compact) {
                         GlassIconButton(onClick = { showSendDeckDialog = true }) {
-                            GlassIcon(Icons.Default.ViewCarousel, "Колода", tint = MaterialTheme.colorScheme.primary)
+                            GlassIcon(Icons.Default.ViewCarousel, stringResource(R.string.chat_deck), tint = MaterialTheme.colorScheme.primary)
                         }
                     } else {
                         GlassOutlinedButton(onClick = { showSendDeckDialog = true }) {
-                            Text("Колода", maxLines = 1, fontSize = 12.sp)
+                            Text(stringResource(R.string.chat_deck), maxLines = 1, fontSize = 12.sp)
                         }
                     }
                     GlassButton(
@@ -2971,7 +2972,7 @@ fun ChatDetailScreen(
                         enabled = messageText.isNotBlank(),
                         modifier = Modifier.width(56.dp)
                     ) {
-                        GlassIcon(Icons.AutoMirrored.Filled.Send, "Отправить")
+                        GlassIcon(Icons.AutoMirrored.Filled.Send, stringResource(R.string.chat_send))
                     }
                 }
             }
@@ -3133,17 +3134,17 @@ fun ChatScreen(
             GlassCard(modifier = Modifier.fillMaxWidth(), solid = true) {
                 Column(Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        DeckHeading("Новый чат", Modifier.weight(1f))
+                        DeckHeading(stringResource(R.string.chat_new_chat), Modifier.weight(1f))
                         GlassIconButton(onClick = { showNewChat = false }, shape = RoundedCornerShape(13.dp)) {
-                            GlassIcon(Icons.Default.Close, "Закрыть")
+                            GlassIcon(Icons.Default.Close, stringResource(R.string.label_close))
                         }
                     }
-                    Text("Выберите друга", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(stringResource(R.string.chat_choose_friend), color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 12.dp))
                     when {
                         friendsLoading -> CircularProgressIndicator(Modifier.align(Alignment.CenterHorizontally))
                         usersError != null -> Text(usersError.orEmpty(), color = MaterialTheme.colorScheme.error)
-                        users.isEmpty() -> Text("Пока нет друзей. Добавьте их через профиль.",
+                        users.isEmpty() -> Text(stringResource(R.string.chat_no_friends_add_profile),
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         else -> LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -3192,9 +3193,9 @@ fun ChatScreen(
         Column(Modifier.fillMaxSize().padding(start = 20.dp, end = 20.dp, bottom = 16.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 14.dp),
                 verticalAlignment = Alignment.CenterVertically) {
-                DeckHeading("Чат", Modifier.weight(1f))
+                DeckHeading(stringResource(R.string.chat_title), Modifier.weight(1f))
                 GlassIconButton(onClick = { showNewChat = true }, shape = RoundedCornerShape(17.dp)) {
-                    GlassIcon(Icons.Default.Add, "Начать чат", tint = MaterialTheme.colorScheme.primary)
+                    GlassIcon(Icons.Default.Add, stringResource(R.string.chat_start_chat), tint = MaterialTheme.colorScheme.primary)
                 }
             }
             
@@ -3209,7 +3210,7 @@ fun ChatScreen(
             
             if (conversations.isEmpty()) {
                 Text(
-                    "Переписок пока нет. Нажмите +, чтобы написать другу.",
+                    stringResource(R.string.chat_no_conversations_yet),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth().padding(32.dp)

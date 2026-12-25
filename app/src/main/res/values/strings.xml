@@ -138,4 +138,19 @@
     <string name="block_selection_delete_dialog_title">Delete deck?</string>
     <string name="block_selection_delete_dialog_message_format">Are you sure you want to delete the deck «%1$s»? This action cannot be undone.</string>
     <string name="label_back">Back</string>
+
+    <!-- ChatDetailScreen & ChatScreen -->
+    <string name="chat_deck_name_template">Deck «%1$s»</string>
+    <string name="chat_card_count_template">%1$s cards</string>
+    <string name="chat_deck_added_template">Deck «%1$s» added to the decks screen!</string>
+    <string name="chat_download">Download</string>
+    <string name="chat_message_placeholder">Message...</string>
+    <string name="chat_deck">Deck</string>
+    <string name="chat_send">Send</string>
+    <string name="chat_new_chat">New chat</string>
+    <string name="chat_choose_friend">Choose a friend</string>
+    <string name="chat_no_friends_add_profile">No friends yet. Add them through the profile.</string>
+    <string name="chat_title">Chat</string>
+    <string name="chat_start_chat">Start chat</string>
+    <string name="chat_no_conversations_yet">No conversations yet. Tap + to write to a friend.</string>
 </resources>
