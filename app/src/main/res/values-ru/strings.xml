@@ -149,4 +149,55 @@
     <string name="chat_title">Чат</string>
     <string name="chat_start_chat">Начать чат</string>
     <string name="chat_no_conversations_yet">Переписок пока нет. Нажмите +, чтобы написать другу.</string>
+    <!-- AppDock -->
+    <string name="dock_profile">Профиль</string>
+    <string name="dock_decks">Колоды</string>
+    <string name="dock_settings">Настройки</string>
+    <string name="dock_chat">Чат</string>
+
+    <!-- Training Shared -->
+    <string name="exit_training_title">Выйти из тренировки?</string>
+    <string name="exit_training_text">Ваш текущий прогресс будет сохранен. Вы сможете продолжить обучение позже.</string>
+    <string name="label_exit">Выйти</string>
+    <string name="training_finished">Тренировка завершена!</string>
+    <string name="study_more_unknown">Доучить неизвестные слова</string>
+    <string name="back_to_menu">Вернуться в меню</string>
+    <string name="know_count_unknown_count">Знаю: %1$d | Не знаю: %2$d</string>
+
+    <!-- Study Modes -->
+    <string name="mode_swipes">СВАЙПЫ</string>
+    <string name="mode_tiles">ПЛИТОЧКИ</string>
+    <string name="mode_input">ВВОД</string>
+    <string name="card_uppercase">КАРТОЧКА</string>
+    <string name="translation_uppercase">ПЕРЕВОД</string>
+    <string name="swipe_instruction_front">Нажмите, чтобы перевернуть</string>
+    <string name="swipe_instruction_back">Смахните влево или вправо</string>
+    <string name="dont_know">Не знаю</string>
+    <string name="dont_know_arrow">← Не знаю</string>
+    <string name="know_arrow">Знаю →</string>
+    <string name="send_errors">Отправить ошибки</string>
+    <string name="answers_sent">Ответы высланы</string>
+    <string name="find_pairs">Найдите пары (%1$d/%2$d):</string>
+    <string name="enter_translation">Введите перевод</string>
+    <string name="correct">Правильно!</string>
+    <string name="correct_answer">Правильный ответ: %1$s</string>
+    <string name="check">Проверить</string>
+    <string name="next_word">Следующее слово</string>
+
+    <!-- Pre-training -->
+    <string name="cards_count">Карточек  ·  %1$d</string>
+    <string name="mode_swipes_label">Свайпы</string>
+    <string name="mode_tiles_label">Плиточки</string>
+    <string name="mode_input_label">Ввод</string>
+    <string name="desc_swipes">Переверните карточку и смахните её влево или вправо.</string>
+    <string name="desc_tiles">Найдите пары слов и переводов.</string>
+    <string name="desc_input">Введите перевод и проверьте ответ.</string>
+    <string name="continue_with_progress">Продолжить (%1$s)</string>
+    <string name="entire_deck_from_start">Всю колоду с начала</string>
+    <string name="only_mistakes">Только ошибки (%1$d)</string>
+    <string name="label_error">Ошибка</string>
+    <string name="reply">Ответить</string>
+    <string name="your_answer">Ваш ответ...</string>
+    <string name="send">Отправить</string>
+    <string name="messages">Сообщения</string>
 </resources>

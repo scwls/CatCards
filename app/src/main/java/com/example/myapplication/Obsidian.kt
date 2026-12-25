@@ -7,6 +7,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.stateDescription
 import com.example.myapplication.ui.theme.AppTheme
@@ -16,7 +17,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CloudQueue
-import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
 internal class AppAccents(
     val decks: Color, val profile: Color, val chat: Color, val reward: Color, val settings: Color
 ) {
-    private val deckColors = listOf(decks, chat, reward, profile, settings)
+    private val deckColors = listOf(decks, reward, profile, settings)
     fun deck(index: Int) = deckColors[index % deckColors.size]
 }
 
@@ -57,10 +57,15 @@ private val blueAccents = AppAccents(
     Color(0xFF80CAFF), Color(0xFFABA8FF), Color(0xFF64E2CC), Color(0xFFFFCD81), Color(0xFFFFA99B)
 )
 
+private val pinkAccents = AppAccents(
+    Color(0xFFA71757), Color(0xFF73399F), Color(0xFF006E69), Color(0xFF974308), Color(0xFF3659A6)
+)
+
 @Composable
 internal fun appAccents() = when (LocalAppTheme.current) {
     AppTheme.OBSIDIAN -> obsidianAccents
     AppTheme.BLUE -> blueAccents
+    AppTheme.PINK -> pinkAccents
 }
 
 @Composable
@@ -88,7 +93,8 @@ internal fun Modifier.deckPanel(
         c.onSurface.copy(.18f), c.onSurface.copy(.08f), c.onSurface.copy(.13f)
     ))
     val body = Brush.verticalGradient(listOf(
-        lerp(c.background, c.onSurface, .075f).copy(.80f),
+        if (LocalAppTheme.current == AppTheme.PINK) Color.White.copy(.94f)
+        else lerp(c.background, c.onSurface, .075f).copy(.80f),
         c.background.copy(.76f), c.surface.copy(.92f)
     ))
     val panel = clip(shape)
@@ -226,7 +232,9 @@ internal fun ThemePicker(theme: AppTheme, select: (AppTheme) -> Unit) {
     Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         AppTheme.entries.forEach { option ->
             val selected = option == theme
-            val preview = Brush.linearGradient(listOf(option.glow, Color(0xFF080B19)))
+            val preview = if (option == AppTheme.PINK) {
+                Brush.verticalGradient(listOf(Color(0xFFFF90C1), Color(0xFFFFF2F8), Color(0xFFFF9DC8)))
+            } else Brush.linearGradient(listOf(option.glow, Color(0xFF080B19)))
             Row(Modifier.fillMaxWidth().glass(21, option.glow)
                 .then(if (selected) Modifier.border(1.5.dp, c.primary, RoundedCornerShape(21.dp)) else Modifier)
                 .selectable(selected, role = Role.RadioButton) { select(option) }.padding(14.dp),
@@ -254,9 +262,9 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.weight(1f).crystal(dockShape, c.primary, c.surface.copy(.64f)).padding(5.dp)) {
             listOf(
-                Triple(MainTab.PROFILE, "Профиль", Icons.Default.Person),
-                Triple(MainTab.DECKS, "Колоды", Icons.Default.ViewCarousel),
-                Triple(MainTab.SETTINGS, "Настройки", Icons.Default.Settings)
+                Triple(MainTab.PROFILE, stringResource(R.string.dock_profile), Icons.Default.Person),
+                Triple(MainTab.DECKS, stringResource(R.string.dock_decks), Icons.Default.ViewCarousel),
+                Triple(MainTab.SETTINGS, stringResource(R.string.dock_settings), Icons.Default.Settings)
             ).forEach { (page, label, icon) ->
                 val active = tab == page
                 val tint = if (active) c.primary else c.onSurfaceVariant
@@ -275,7 +283,7 @@ internal fun AppDock(tab: MainTab, unread: Boolean, select: (MainTab) -> Unit) {
         Box(Modifier.size(56.dp).crystal(dockShape, c.primary,
             if (chatActive) selectedFill else c.surface.copy(.64f)).clickable { select(MainTab.CHAT) },
             contentAlignment = Alignment.Center) {
-            GlassIcon(Icons.Default.ChatBubble, "Чат", tint = if (chatActive) c.primary else c.onSurfaceVariant)
+            GlassIcon(Icons.Default.ChatBubble, stringResource(R.string.dock_chat), tint = if (chatActive) c.primary else c.onSurfaceVariant)
             if (unread) Box(Modifier.offset(11.dp, (-11).dp).size(9.dp).background(c.error, CircleShape))
         }
     }
@@ -287,37 +295,34 @@ internal fun Brand() {
 }
 
 @Composable
-internal fun DeckImportActions(count: Int, onImport: () -> Unit, onCloud: () -> Unit) {
-    val c = MaterialTheme.colorScheme
-    val ink = c.onSurface.copy(.73f)
-    val fileColor = when (LocalAppTheme.current) {
-        AppTheme.OBSIDIAN -> Color(0xFFFFB29F)
-        AppTheme.BLUE -> appAccents().reward
+internal fun AddDeckButton(onClick: () -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.fillMaxWidth().deckPanel(shape = RoundedCornerShape(14.dp), tint = accent.copy(.045f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Default.Add, null, Modifier.size(17.dp), tint = accent)
+        Text("Добавить колоду", color = accent, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
     }
+}
+
+@Composable
+internal fun CloudDeckButton(count: Int, onCloud: () -> Unit) {
+    val c = MaterialTheme.colorScheme
     val glass = Modifier.clip(CircleShape).background(c.onSurface.copy(.065f))
         .border(1.dp, c.onSurface.copy(.13f), CircleShape)
-
-    // Keep the touch targets larger than the visible controls.
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.heightIn(min = 48.dp).clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onImport), contentAlignment = Alignment.Center) {
-            Row(glass.sizeIn(minWidth = 76.dp, minHeight = 24.dp).padding(horizontal = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.UploadFile, "Импорт CSV", Modifier.size(17.dp), tint = fileColor)
-                Text(".csv", color = ink, fontWeight = FontWeight.Bold, fontSize = 13.sp, lineHeight = 16.sp)
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        IconButton(onClick = onCloud) {
+            Box(glass.size(36.dp), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.CloudQueue, "Загрузить из облака", Modifier.size(19.dp), tint = c.primary)
             }
         }
-        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-            IconButton(onClick = onCloud) {
-                Box(glass.size(36.dp), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Outlined.CloudQueue, "Загрузить из облака", Modifier.size(19.dp), tint = c.primary)
-                }
-            }
-            if (count > 0) {
-                Text("$count", Modifier.align(Alignment.TopEnd).background(c.error, CircleShape)
-                    .padding(horizontal = 5.dp), color = c.onError, fontSize = 11.sp, lineHeight = 16.sp)
-            }
+        if (count > 0) {
+            Text("$count", Modifier.align(Alignment.TopEnd).background(c.error, CircleShape)
+                .padding(horizontal = 5.dp), color = c.onError, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
 }
@@ -393,9 +398,7 @@ internal fun StudyHeader(mode: String, scores: List<Int>, xp: Int, back: () -> U
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = back, modifier = Modifier.glass(30)) { Text("← Назад") }
-                Spacer(Modifier.weight(1f))
-                Text(mode, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, fontSize = 14.sp)
-                Spacer(Modifier.weight(1f))
+                Text(mode, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, fontSize = 14.sp)
                 Text("$xp XP", Modifier.glass(24).padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 12.sp, color = c.primary, fontFamily = FontFamily.Monospace)
             }
             if (!compact) {
@@ -445,7 +448,7 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
         }
         Spacer(Modifier.height(14.dp))
         Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
-            .background(Color.Black.copy(.46f))
+            .background(if (LocalAppTheme.current == AppTheme.PINK) c.primary.copy(.12f) else Color.Black.copy(.46f))
             .border(.5.dp, c.onSurface.copy(.05f), CircleShape).padding(2.dp)
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(progress, 0f..1f) }) {
             if (correct > 0) {

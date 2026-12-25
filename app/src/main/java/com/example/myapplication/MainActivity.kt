@@ -570,7 +570,7 @@ fun InAppNotificationBanner(
                     }
                     if (!isReplying) {
                         GlassIconButton(onClick = { isReplying = true }) {
-                            GlassIcon(Icons.Filled.Edit, contentDescription = "Ответить", tint = MaterialTheme.colorScheme.primary)
+                            GlassIcon(Icons.Filled.Edit, contentDescription = stringResource(R.string.reply), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -586,7 +586,7 @@ fun InAppNotificationBanner(
                             value = replyText,
                             onValueChange = { if (it.length <= 500) replyText = it },
                             modifier = Modifier.weight(1f).focusRequester(focusRequester),
-                            placeholder = { Text("Ваш ответ...") },
+                            placeholder = { Text(stringResource(R.string.your_answer)) },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                         )
@@ -604,7 +604,7 @@ fun InAppNotificationBanner(
                             },
                             enabled = replyText.isNotBlank()
                         ) {
-                            GlassIcon(Icons.Filled.Check, contentDescription = "Отправить", tint = MaterialTheme.colorScheme.primary)
+                            GlassIcon(Icons.Filled.Check, contentDescription = stringResource(R.string.send), tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                     
@@ -660,7 +660,7 @@ fun showAdminMessageNotification(
         notificationManager.createNotificationChannel(
             NotificationChannel(
                 channelId,
-                "Сообщения",
+                context.getString(R.string.messages),
                 NotificationManager.IMPORTANCE_HIGH
             )
         )
@@ -3591,14 +3591,14 @@ fun FlashcardApp(
             shape = RoundedCornerShape(24.dp),
             containerColor = Color.Transparent,
             textContentColor = MaterialTheme.colorScheme.onSurface,            onDismissRequest = { showExitConfirmationDialog = false },
-            title = { Text("Выйти из тренировки?") },
-            text = { Text("Ваш текущий прогресс будет сохранен. Вы сможете продолжить обучение позже.") },
+            title = { Text(stringResource(R.string.exit_training_title)) },
+            text = { Text(stringResource(R.string.exit_training_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     showExitConfirmationDialog = false
                     closeActiveSession()
                 }) {
-                    Text("Выйти", color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.label_exit), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -3775,7 +3775,7 @@ fun FlashcardApp(
                     modifier = Modifier.verticalScroll(rememberScrollState()).padding(18.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("Карточек  ·  ${latestBlock.cards.size}", color = MaterialTheme.colorScheme.primary,
+                    Text(stringResource(R.string.cards_count, latestBlock.cards.size), color = MaterialTheme.colorScheme.primary,
                         fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
                     Text(
                         text = latestBlock.name,
@@ -3785,7 +3785,7 @@ fun FlashcardApp(
                     )
 
                     DeckTabs(Modifier.padding(bottom = 16.dp)) {
-                        val options = listOf("Свайпы", "Плиточки", "Ввод")
+                        val options = listOf(stringResource(R.string.mode_swipes_label), stringResource(R.string.mode_tiles_label), stringResource(R.string.mode_input_label))
                         options.forEachIndexed { index, label ->
                             val mode = when (index) {
                                 0 -> StudyMode.SWIPE
@@ -3801,9 +3801,9 @@ fun FlashcardApp(
 
                     Text(
                         when (selectedMode) {
-                            StudyMode.SWIPE -> "Переверните карточку и смахните её влево или вправо."
-                            StudyMode.TILES -> "Найдите пары слов и переводов."
-                            StudyMode.INPUT -> "Введите перевод и проверьте ответ."
+                            StudyMode.SWIPE -> stringResource(R.string.desc_swipes)
+                            StudyMode.TILES -> stringResource(R.string.desc_tiles)
+                            StudyMode.INPUT -> stringResource(R.string.desc_input)
                         },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 18.dp),
                         style = MaterialTheme.typography.bodyMedium,
@@ -3834,7 +3834,7 @@ fun FlashcardApp(
                                 blockForDialog = null
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        ) { Text("Продолжить (${pausedForBlock.progressLabel()})") }
+                        ) { Text(stringResource(R.string.continue_with_progress, pausedForBlock.progressLabel())) }
                     }
 
                     GlassButton(
@@ -3846,7 +3846,7 @@ fun FlashcardApp(
                             blockForDialog = null
                         },
                         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                    ) { Text("Всю колоду с начала") }
+                    ) { Text(stringResource(R.string.entire_deck_from_start)) }
 
                     if (mistakesCount > 0) {
                         GlassOutlinedButton(
@@ -3856,7 +3856,7 @@ fun FlashcardApp(
                                 saveBlocksToStorage(context, blocks)
                                 pausedSession = null
                                 activeSession = StudySession(
-                                    title = "${latestBlock.name} (Ошибки)",
+                                    title = "${latestBlock.name} (${context.getString(R.string.label_error)})",
                                     cards = mistakes,
                                     mode = selectedMode,
                                     isErrorsOnly = true,
@@ -3865,7 +3865,7 @@ fun FlashcardApp(
                                 blockForDialog = null
                             },
                             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp)
-                        ) { Text("Только ошибки ($mistakesCount)") }
+                        ) { Text(stringResource(R.string.only_mistakes, mistakesCount)) }
                     }
 
                     TextButton(
@@ -4158,11 +4158,11 @@ private fun MistakesButton(
                 scaleY = scale
             }
         ) {
-            Text("Отправить ошибки")
+            Text(stringResource(R.string.send_errors))
         }
         AnimatedVisibility(visible = sent) {
             Text(
-                text = "Ответы высланы",
+                text = stringResource(R.string.answers_sent),
                 color = MaterialTheme.colorScheme.tertiary,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 6.dp)
@@ -4189,7 +4189,7 @@ fun FlashcardScreen(
         modifier = modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        StudyHeader("СВАЙПЫ", remember(currentCards, currentIndex) { studyScores(currentCards) }, currentXp, onBack)
+        StudyHeader(stringResource(R.string.mode_swipes), remember(currentCards, currentIndex) { studyScores(currentCards) }, currentXp, onBack)
 
         Column(
             modifier = Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()),
@@ -4224,15 +4224,15 @@ fun FlashcardScreen(
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp, vertical = 16.dp),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "← Не знаю", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text(text = "Знаю →", color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(text = stringResource(R.string.dont_know_arrow), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(text = stringResource(R.string.know_arrow), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 }
             } else {
                 val correctCount = currentCards.count { it.isKnown == true }
                 val wrongCount = currentCards.count { it.isKnown == false }
 
-                DeckHeading("Тренировка завершена!")
-                Text(text = "Знаю: $correctCount | Не знаю: $wrongCount", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 16.dp))
+                DeckHeading(stringResource(R.string.training_finished))
+                Text(text = stringResource(R.string.know_count_unknown_count, correctCount, wrongCount), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 16.dp))
 
                 if (wrongCount > 0) {
                     MistakesButton(
@@ -4248,10 +4248,10 @@ fun FlashcardScreen(
                             currentIndex = 0
                         },
                         modifier = Modifier.padding(top = 16.dp)
-                    ) { Text("Доучить неизвестные слова") }
+                    ) { Text(stringResource(R.string.study_more_unknown)) }
                 }
 
-                GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
+                GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.back_to_menu)) }
             }
         }
     }
@@ -4381,7 +4381,7 @@ fun TilesScreen(
 
     Column(modifier = modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
         var scores by remember(currentCards, roundId) { mutableStateOf(studyScores(currentCards)) }
-        StudyHeader("ПЛИТОЧКИ", scores, currentXp, onBack)
+        StudyHeader(stringResource(R.string.mode_tiles), scores, currentXp, onBack)
 
         if (currentChunkIndex < chunks.size) {
             val currentChunk = chunks[currentChunkIndex]
@@ -4436,7 +4436,7 @@ fun TilesScreen(
             ) {
                 if (!isLandscape) {
                     Text(
-                        text = "Найдите пары (${currentChunkIndex + 1}/${chunks.size}):",
+                        text = stringResource(R.string.find_pairs, currentChunkIndex + 1, chunks.size),
                         modifier = Modifier.padding(bottom = 24.dp),
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -4578,8 +4578,8 @@ fun TilesScreen(
             val wrongCount = currentCards.count { it.isKnown == false }
 
             Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                DeckHeading("Тренировка завершена!")
-                Text(text = "Знаю: $correctCount | Не знаю: $wrongCount", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 16.dp))
+                DeckHeading(stringResource(R.string.training_finished))
+                Text(text = stringResource(R.string.know_count_unknown_count, correctCount, wrongCount), style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(vertical = 16.dp))
                 if (wrongCount > 0) {
                     MistakesButton(
                         onClick = { onExportErrors(currentCards.filter { it.isKnown == false }, session.title, it) },
@@ -4595,9 +4595,9 @@ fun TilesScreen(
                             roundId++
                         },
                         modifier = Modifier.padding(top = 16.dp)
-                    ) { Text("Доучить неизвестные слова") }
+                    ) { Text(stringResource(R.string.study_more_unknown)) }
                 }
-                GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
+                GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.back_to_menu)) }
             }
         }
     }
@@ -4622,7 +4622,7 @@ fun TypingScreen(
     var submitted by remember(currentIndex) { mutableStateOf(card?.isKnown != null) }
 
     Column(modifier.fillMaxSize().imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-        StudyHeader("ВВОД", remember(currentIndex, submitted) { studyScores(session.cards) }, currentXp, onBack)
+        StudyHeader(stringResource(R.string.mode_input), remember(currentIndex, submitted) { studyScores(session.cards) }, currentXp, onBack)
         if (card != null) {
             val prompt = if (isReverseMode) card.back else card.front
             val expected = if (isReverseMode) card.front else card.back
@@ -4646,7 +4646,7 @@ fun TypingScreen(
                     shape = RoundedCornerShape(20.dp),
                     value = answer,
                     onValueChange = { if (!submitted) answer = it },
-                    label = { Text("Введите перевод") },
+                    label = { Text(stringResource(R.string.enter_translation)) },
                     singleLine = true,
                     enabled = !submitted,
                     modifier = Modifier.fillMaxWidth()
@@ -4657,7 +4657,7 @@ fun TypingScreen(
                         label = "answer_result_color"
                     )
                     Text(
-                        text = if (card.isKnown == true) "Правильно!" else "Правильный ответ: $expected",
+                        text = if (card.isKnown == true) stringResource(R.string.correct) else stringResource(R.string.correct_answer, expected),
                         color = resultColor,
                         fontWeight = FontWeight.Bold,
                         textAlign = TextAlign.Center,
@@ -4683,7 +4683,7 @@ fun TypingScreen(
                             session.currentPosition = currentIndex + 1
                         },
                         modifier = Modifier.weight(1f)
-                    ) { Text("Не знаю") }
+                    ) { Text(stringResource(R.string.dont_know)) }
                     
                     GlassButton(
                         onClick = {
@@ -4697,7 +4697,7 @@ fun TypingScreen(
                         },
                         enabled = answer.isNotBlank(),
                         modifier = Modifier.weight(1f)
-                    ) { Text("Проверить") }
+                    ) { Text(stringResource(R.string.check)) }
                 }
             } else {
                 GlassButton(
@@ -4706,10 +4706,10 @@ fun TypingScreen(
                         // session.currentPosition = currentIndex // Убрал отсюда, так как мы уже сохранили это при ответе
                     },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp)
-                ) { Text("Следующее слово") }
+                ) { Text(stringResource(R.string.next_word)) }
             }
         } else {
-            DeckHeading("Тренировка завершена!")
+            DeckHeading(stringResource(R.string.training_finished))
             val wrongCards = session.cards.filter { it.isKnown == false }
             if (wrongCards.isNotEmpty()) {
                 MistakesButton(
@@ -4717,7 +4717,7 @@ fun TypingScreen(
                     modifier = Modifier.padding(top = 16.dp)
                 )
             }
-            GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text("Вернуться в меню") }
+            GlassButton(onClick = onBack, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.back_to_menu)) }
         }
     }
 }
