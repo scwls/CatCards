@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <color name="launch_background_obsidian">#050609</color>
+    <color name="launch_background_blue">#070B11</color>
+    <color name="launch_background_pink">#FFF2F8</color>
+    <style name="Theme.CatCardsLaunch" parent="Theme.MyApplication">
+        <item name="android:windowBackground">@drawable/launch_background_obsidian</item>
+    </style>
+    <style name="Theme.CatCardsLaunch.Blue" parent="Theme.MyApplication">
+        <item name="android:windowBackground">@drawable/launch_background_blue</item>
+    </style>
+    <style name="Theme.CatCardsLaunch.Pink" parent="Theme.MyApplication">
+        <item name="android:windowBackground">@drawable/launch_background_pink</item>
+    </style>
 
     <style name="Theme.MyApplication" parent="android:Theme.Material.Light.NoActionBar" />
 </resources>

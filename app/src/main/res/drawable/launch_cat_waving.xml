@@ -1,0 +1,4 @@
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/launch_cat">
+    <target android:name="tail" android:animation="@animator/cat_tail"/>
+</animated-vector>

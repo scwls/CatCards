@@ -266,6 +266,9 @@
     <string name="avatar_title">Avatar</string>
     <string name="label_save_avatar">Save</string>
     <string name="avatar_number">Avatar %1$d</string>
+    <string name="avatar_buy_for_paws">Buy for %1$d</string>
+    <string name="avatar_not_enough_paws">Not enough paws</string>
+    <string name="avatar_purchase_error">Could not buy this avatar. Try again.</string>
 
     <!-- NotificationApp -->
     <string name="developer_messages">Developer messages</string>
@@ -308,4 +311,28 @@
     <string name="streak_help_title">How the streak works</string>
     <string name="streak_help_body">Study %1$d different cards in a day to increase your streak. Repeating the same card in another mode does not count again. Reach the goal on consecutive days; missing a day resets the streak.</string>
     <string name="currency_balance">Paws: %1$d</string>
+    <string name="daily_rewards_title">Daily rewards</string>
+    <string name="daily_rewards_hint">Claim one reward each day of the week.</string>
+    <string name="daily_reward_claim">Claim</string>
+    <string name="daily_reward_claimed">Claimed</string>
+    <string name="daily_reward_error">Could not claim the reward. Try again.</string>
+    <string name="daily_reward_offline">Connect to the internet to claim.</string>
+    <string name="daily_reward_mon">Mon</string>
+    <string name="daily_reward_tue">Tue</string>
+    <string name="daily_reward_wed">Wed</string>
+    <string name="daily_reward_thu">Thu</string>
+    <string name="daily_reward_fri">Fri</string>
+    <string name="daily_reward_sat">Sat</string>
+    <string name="daily_reward_sun">Sun</string>
+    <string name="streak_paw_schedule">Paws for a streak: day 3 — 3, 7 — 7, 10 — 10, 14 — 15, 30 — 45, 60 — 90, 90 — 120. After that, 120 paws every 30 days; day 180 — 180, 365 — 300, 730 — 500. You can earn milestones again in a new streak, once per day. Keeping a long streak earns more over time.</string>
+    <string name="streak_paw_next">Next reward: day %1$d — %2$d paws</string>
+    <string name="streak_paw_awarded">%2$d-day streak: +%1$d paws</string>
+    <plurals name="streak_reward_remaining">
+        <item quantity="one">%d day until the streak reward</item>
+        <item quantity="other">%d days until the streak reward</item>
+    </plurals>
+    <string name="streak_restore_hint">Your %1$d-day streak was interrupted. Restore it within two days for 20 paws. Missed days do not increase it.</string>
+    <string name="streak_restore_buy">Restore for 20</string>
+    <string name="streak_restore_error">Could not restore the streak. Check your balance, connection and recovery deadline.</string>
+    <string name="streak_restore_title">Restore your streak</string>
 </resources>

@@ -1,0 +1,17 @@
+<resources>
+    <style name="Theme.CatCardsLaunch" parent="Theme.MyApplication">
+        <item name="android:windowSplashScreenBackground">@color/launch_background_obsidian</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_cat</item>
+        <item name="android:windowBackground">@color/launch_background_obsidian</item>
+    </style>
+    <style name="Theme.CatCardsLaunch.Blue" parent="Theme.MyApplication">
+        <item name="android:windowSplashScreenBackground">@color/launch_background_blue</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_cat</item>
+        <item name="android:windowBackground">@color/launch_background_blue</item>
+    </style>
+    <style name="Theme.CatCardsLaunch.Pink" parent="Theme.MyApplication">
+        <item name="android:windowSplashScreenBackground">@color/launch_background_pink</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/launch_cat</item>
+        <item name="android:windowBackground">@color/launch_background_pink</item>
+    </style>
+</resources>

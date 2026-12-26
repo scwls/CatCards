@@ -15,21 +15,12 @@ import java.util.Locale
 import com.google.firebase.database.FirebaseDatabase
 
 private const val STUDY_PREFS = "study_preferences"
-private const val LAST_STUDY_DATE = "last_study_date"       // Для блокировки уведомлений
 private const val COUNTER_DATE = "counter_date"             // Для сброса счетчика карточек
 private const val LEARNED_TODAY_COUNT = "learned_today_count"
 private const val NICKNAME_PREFS = "user_preferences"
 private const val NICKNAME_KEY = "nickname"
 private const val CHANNEL_ID = "study_reminders"
 private const val NOTIFICATION_ID = 1001
-
-fun markAsStudied(context: Context) {
-    val today = todayString()
-    context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE)
-        .edit()
-        .putString(LAST_STUDY_DATE, today)
-        .apply()
-}
 
 fun incrementLearnedToday(context: Context, flashcard: Flashcard) {
     val today = todayString()
@@ -62,11 +53,6 @@ fun incrementLearnedToday(context: Context, flashcard: Flashcard) {
         .putInt(LEARNED_TODAY_COUNT, newCount)
         .apply()
 
-    // Если выучили 20 карточек - отключаем уведомления на сегодня!
-    if (newCount >= 20) {
-        markAsStudied(context)
-    }
-
     // Синхронизируем прогресс с Firebase
     val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
         .getString(NICKNAME_KEY, null)
@@ -88,6 +74,7 @@ fun getLearnedToday(context: Context): Int {
         preferences.edit()
             .putString(COUNTER_DATE, today)
             .putInt(LEARNED_TODAY_COUNT, 0)
+            .remove("learned_words_set")
             .apply()
         return 0
     }
@@ -100,16 +87,7 @@ private fun todayString(): String =
 
 class StudyReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val preferences = context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE)
-        val today = todayString()
-
-        // Умное напоминание: если пользователь уже выполнил ежедневный квест (30 карточек) сегодня, 
-        // то уведомление не показываем, чтобы не раздражать.
-        val xpPrefs = context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE)
-        val cardsStudiedToday = xpPrefs.getInt("cards_studied_today_quest", 0)
-        
-        // Уведомление отменится, если выполнена старая норма (20 карт) ИЛИ новая норма квеста (30 карт)
-        if (preferences.getString(LAST_STUDY_DATE, null) == today || cardsStudiedToday >= 30) {
+        if (getLearnedToday(context) >= XpSystem.DAILY_STUDY_TARGET) {
             return
         }
 

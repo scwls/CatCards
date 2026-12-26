@@ -262,6 +262,9 @@
     <string name="avatar_title">Аватарка</string>
     <string name="label_save_avatar">Сохранить</string>
     <string name="avatar_number">Аватарка %1$d</string>
+    <string name="avatar_buy_for_paws">Купить за %1$d</string>
+    <string name="avatar_not_enough_paws">Недостаточно лапок</string>
+    <string name="avatar_purchase_error">Не удалось купить аватарку. Попробуйте ещё раз.</string>
 
     <!-- NotificationApp -->
     <string name="developer_messages">Сообщения от разработчика</string>
@@ -304,4 +307,30 @@
     <string name="streak_help_title">Как работает огонёк</string>
     <string name="streak_help_body">Изучите %1$d разных карточек за день, чтобы увеличить серию. Повтор одной карточки в другом режиме не засчитывается снова. Выполняйте норму каждый день: пропуск дня сбрасывает серию.</string>
     <string name="currency_balance">Лапки: %1$d</string>
+    <string name="daily_rewards_title">Ежедневные награды</string>
+    <string name="daily_rewards_hint">Забирайте по одной награде каждый день недели.</string>
+    <string name="daily_reward_claim">Получить</string>
+    <string name="daily_reward_claimed">Получено</string>
+    <string name="daily_reward_error">Не удалось получить награду. Попробуйте ещё раз.</string>
+    <string name="daily_reward_offline">Для получения награды нужен интернет.</string>
+    <string name="daily_reward_mon">Пн</string>
+    <string name="daily_reward_tue">Вт</string>
+    <string name="daily_reward_wed">Ср</string>
+    <string name="daily_reward_thu">Чт</string>
+    <string name="daily_reward_fri">Пт</string>
+    <string name="daily_reward_sat">Сб</string>
+    <string name="daily_reward_sun">Вс</string>
+    <string name="streak_paw_schedule">Лапки за серию: 3 дня — 3, 7 — 7, 10 — 10, 14 — 15, 30 — 45, 60 — 90, 90 — 120. Затем каждые 30 дней — 120 лапок; на 180-й день — 180, 365-й — 300, 730-й — 500. После сброса рубежи можно пройти снова, но не чаще одной награды в день. Длинную серию сохранять выгоднее.</string>
+    <string name="streak_paw_next">Следующая награда: день %1$d — %2$d лапок</string>
+    <string name="streak_paw_awarded">Серия %2$d дней: +%1$d лапок</string>
+    <plurals name="streak_reward_remaining">
+        <item quantity="one">До награды за серию %d день</item>
+        <item quantity="few">До награды за серию %d дня</item>
+        <item quantity="many">До награды за серию %d дней</item>
+        <item quantity="other">До награды за серию %d дня</item>
+    </plurals>
+    <string name="streak_restore_hint">Серия прервалась на %1$d днях. Восстановите её в течение двух дней за 20 лапок. Пропущенные дни её не увеличивают.</string>
+    <string name="streak_restore_buy">Восстановить за 20</string>
+    <string name="streak_restore_error">Не удалось восстановить серию. Проверьте баланс, подключение и срок восстановления.</string>
+    <string name="streak_restore_title">Восстановить огонёк</string>
 </resources>

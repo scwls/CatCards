@@ -66,8 +66,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Icon
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -216,7 +218,6 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 private const val STUDY_PREFS = "study_preferences"
-private const val LAST_STUDY_DATE = "last_study_date"
 private const val NICKNAME_PREFS = "user_preferences"
 private const val NICKNAME_KEY = "nickname"
 private const val FIREBASE_STORAGE_BUCKET = "gs://card-eng.firebasestorage.app"
@@ -227,8 +228,7 @@ object XpSystem {
     private const val TOTAL_XP = "total_xp"
     private const val CURRENT_STREAK = "current_streak"
     private const val LAST_STREAK_DATE = "last_streak_date"
-    private const val CARDS_STUDIED_TODAY_QUEST = "cards_studied_today_quest"
-    const val DAILY_QUEST_TARGET = 30
+    const val DAILY_STUDY_TARGET = 20
 
     private fun getTodayString(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -240,25 +240,43 @@ object XpSystem {
     }
 
     fun visibleStreak(streak: Int, lastStreakDate: String?): Int =
-        if (lastStreakDate == getTodayString() || lastStreakDate == getYesterdayString()) streak else 0
+        if (lastStreakDate == getTodayString() || lastStreakDate == getYesterdayString() ||
+            StreakRecovery.available(lastStreakDate)) streak else 0
+
+    fun brokenStreak(context: Context): Boolean {
+        val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
+        return prefs.getInt("lost_streak", 0) > 0 &&
+            StreakRecovery.available(prefs.getString("lost_streak_date", null))
+    }
 
     fun currentStreak(context: Context): Int {
         val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
+        if (brokenStreak(context)) return prefs.getInt("lost_streak", 0)
         return visibleStreak(prefs.getInt(CURRENT_STREAK, 0), prefs.getString(LAST_STREAK_DATE, null))
     }
 
     fun syncStreak(context: Context) {
+        if (StreakRecovery.restoring) return
         val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
         val lastDate = prefs.getString(LAST_STREAK_DATE, null) ?: return
-        val active = visibleStreak(prefs.getInt(CURRENT_STREAK, 0), lastDate)
+        val old = prefs.getInt(CURRENT_STREAK, 0)
+        val active = if (lastDate == getTodayString() || lastDate == getYesterdayString()) old else 0
         if (active != prefs.getInt(CURRENT_STREAK, 0)) {
-            prefs.edit().putInt(CURRENT_STREAK, active).apply()
+            prefs.edit()
+                .putInt("lost_streak", old)
+                .putString("lost_streak_date", lastDate)
+                .putInt(CURRENT_STREAK, active).apply()
+        }
+        if (!StreakRecovery.available(prefs.getString("lost_streak_date", null))) {
+            prefs.edit().putInt("lost_streak", 0).remove("lost_streak_date").apply()
         }
         val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
             .getString(NICKNAME_KEY, null)
         if (!nickname.isNullOrBlank()) {
             FirebaseDatabase.getInstance().getReference("users/$nickname")
-                .updateChildren(mapOf("streak" to active, "streak_date" to lastDate))
+                .updateChildren(mapOf("streak" to active, "streak_date" to lastDate,
+                    "lost_streak" to prefs.getInt("lost_streak", 0),
+                    "lost_streak_date" to prefs.getString("lost_streak_date", "").orEmpty()))
         }
     }
 
@@ -290,7 +308,6 @@ object XpSystem {
             todayPrefs.edit().clear().apply()
             prefs.edit()
                 .putString("last_study_date_tracking", today)
-                .putInt(CARDS_STUDIED_TODAY_QUEST, 0)
                 .apply()
         }
 
@@ -332,8 +349,7 @@ object XpSystem {
 
             }
             val studiedToday = getLearnedToday(context)
-            prefs.edit().putInt(CARDS_STUDIED_TODAY_QUEST, studiedToday).apply()
-            if (studiedToday >= DAILY_QUEST_TARGET) processStreakLogic(context)
+            if (studiedToday >= DAILY_STUDY_TARGET) processStreakLogic(context)
         } else {
             comboCounter = 0
             val currentMistakes = todayPrefs.getInt("mistakes_$cardHash", 0)
@@ -343,6 +359,7 @@ object XpSystem {
     }
 
     private fun processStreakLogic(context: Context) {
+        syncStreak(context)
         val today = getTodayString()
         val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
         val lastStreakDate = prefs.getString(LAST_STREAK_DATE, "")
@@ -352,6 +369,10 @@ object XpSystem {
 
         var streak = prefs.getInt(CURRENT_STREAK, 0)
 
+        if (streak > 0 && lastStreakDate != yesterday) {
+            prefs.edit().putInt("lost_streak", streak)
+                .putString("lost_streak_date", lastStreakDate).apply()
+        }
         streak = if (lastStreakDate == yesterday) streak + 1 else 1
         
         prefs.edit()
@@ -364,7 +385,10 @@ object XpSystem {
         val nickname = nicknamePrefs.getString(NICKNAME_KEY, null)
         if (!nickname.isNullOrEmpty()) {
             FirebaseDatabase.getInstance().getReference("users/$nickname")
-                .updateChildren(mapOf("streak" to streak, "streak_date" to today))
+                .updateChildren(mapOf("streak" to streak, "streak_date" to today,
+                    "lost_streak" to prefs.getInt("lost_streak", 0),
+                    "lost_streak_date" to prefs.getString("lost_streak_date", "").orEmpty()))
+            StreakPawRewards.enqueue(context, nickname, today, streak)
         }
         
         val streakBonus = when {
@@ -396,7 +420,7 @@ object XpSystem {
 
 enum class MainTab { PROFILE, DECKS, SETTINGS, CHAT }
 
-data class UserActivity(val learned: Long, val wrong: Long, val avatar: String = "avatar_2")
+data class UserActivity(val learned: Long, val wrong: Long, val avatar: String = MALE_DEFAULT_AVATAR)
 
 fun incrementWrongToday(context: Context) {
     val prefs = context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE)
@@ -664,14 +688,14 @@ fun getAvatarBitmap(context: Context, avatar: String): Bitmap {
             return bitmap
         }
     }
-    return textToBitmap(if (avatar.isNotBlank()) avatar else "avatar_2")
+    return textToBitmap(if (avatar.isNotBlank()) avatar else MALE_DEFAULT_AVATAR)
 }
 
 fun showAdminMessageNotification(
     context: Context,
     message: String,
     title: String = "CatCards",
-    avatar: String = "avatar_2"
+    avatar: String = MALE_DEFAULT_AVATAR
 ) {
     val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     val channelId = "admin_msg_v2"
@@ -754,7 +778,38 @@ private fun initialThemeForGender(gender: String, context: Context): AppTheme? =
     else -> null
 }
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
+    private fun updateNavigationBarVisibility() {
+        val modeId = resources.getIdentifier("config_navBarInteractionMode", "integer", "android")
+        val buttonNavigation = if (modeId != 0) {
+            resources.getInteger(modeId) == 0
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            true
+        } else {
+            val gestures = androidx.core.view.ViewCompat.getRootWindowInsets(window.decorView)
+                ?.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemGestures())
+            gestures != null && gestures.left == 0 && gestures.right == 0
+        }
+        val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
+        if (buttonNavigation) {
+            controller.systemBarsBehavior =
+                androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+        } else {
+            controller.show(androidx.core.view.WindowInsetsCompat.Type.navigationBars())
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        updateNavigationBarVisibility()
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) updateNavigationBarVisibility()
+    }
+
     override fun attachBaseContext(base: Context) {
         val prefs = base.getSharedPreferences(NICKNAME_PREFS, MODE_PRIVATE)
         val savedLanguage = prefs.getString("app_language", null)
@@ -777,6 +832,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_MyApplication)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -796,12 +852,20 @@ class MainActivity : ComponentActivity() {
         // Уведомления доставляются через Firebase Cloud Messaging.
         setContent {
             val context = LocalContext.current
-            
-            // Читаем сохраненную тему из настроек, чтобы передать ее в тему приложения
             val prefs = context.getSharedPreferences(NICKNAME_PREFS, MODE_PRIVATE)
             var theme by remember {
                 mutableStateOf(AppTheme.restore(prefs.getString("app_theme", null), prefs.getBoolean("is_pink_theme", false)))
             }
+            LaunchedEffect(theme) { updateLauncherForTheme(theme) }
+            var showingCat by rememberSaveable { mutableStateOf(savedInstanceState == null) }
+            if (showingCat) {
+                MyApplicationTheme(theme = theme) {
+                    LaunchCat { showingCat = false }
+                }
+                return@setContent
+            }
+
+            // Читаем сохраненную тему из настроек, чтобы передать ее в тему приложения
 
             // Запрос разрешения на уведомления для Android 13+
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -858,6 +922,7 @@ class MainActivity : ComponentActivity() {
                                 onAuthenticated = { uid, email, username, isSignUpAction, age, gender ->
                                     if (isSignUpAction) {
                                         val shortId = String.format(Locale.US, "%04d", (0..9999).random())
+                                        val defaultAvatar = defaultAvatarForGender(gender)
                                         // При регистрации сохраняем и username, и email, и сгенерированный ID
                                         context.getSharedPreferences(NICKNAME_PREFS,
                                             MODE_PRIVATE
@@ -868,6 +933,7 @@ class MainActivity : ComponentActivity() {
                                             .putString("short_id", shortId)
                                             .putInt("age", age)
                                             .putString("gender", gender)
+                                            .putString("user_avatar", defaultAvatar)
                                             .apply()
                                         
                                         FirebaseDatabase.getInstance().getReference("users/$username").apply {
@@ -876,6 +942,7 @@ class MainActivity : ComponentActivity() {
                                             child("short_id").setValue(shortId)
                                             child("age").setValue(age)
                                             child("gender").setValue(gender)
+                                            child("avatar").setValue(defaultAvatar)
                                             child("currency_balance").setValue(0L)
                                         }
                                         initialThemeForGender(gender, context)?.let {
@@ -1306,6 +1373,7 @@ fun GoogleNicknameSetupScreen(
                                 isSaving = false
                             } else {
                                 val shortId = String.format(Locale.US, "%04d", (0..9999).random())
+                                val defaultAvatar = defaultAvatarForGender(gender)
                                 context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
                                     .edit()
                                     .putString(NICKNAME_KEY, cleanNickname)
@@ -1313,11 +1381,13 @@ fun GoogleNicknameSetupScreen(
                                     .putString("short_id", shortId)
                                     .putInt("age", age.toInt())
                                     .putString("gender", gender)
+                                    .putString("user_avatar", defaultAvatar)
                                     .apply()
 
                                 val userRef = db.getReference("users/$cleanNickname")
                                 userRef.child("age").setValue(age.toInt())
                                 userRef.child("gender").setValue(gender)
+                                userRef.child("avatar").setValue(defaultAvatar)
                                 userRef.child("email").setValue(email)
                                 userRef.child("learned_today").setValue(0L)
                                 userRef.child("currency_balance").setValue(0L)
@@ -1443,7 +1513,7 @@ fun BackupSetupScreen(onComplete: () -> Unit) {
 fun GuestProfileScreen(
     userNickname: String,
     onBack: () -> Unit,
-    onMessageClick: () -> Unit
+    onMessageClick: (String) -> Unit
 ) {
     BackHandler(enabled = true) {
         onBack()
@@ -1479,11 +1549,17 @@ fun GuestProfileScreen(
         ProfileDashboard(
             nickname = userNickname,
             shortId = data.child("short_id").getValue(String::class.java).orEmpty(),
-            avatar = data.child("avatar").getValue(String::class.java) ?: "avatar_2",
+            avatar = data.child("avatar").getValue(String::class.java)
+                ?: defaultAvatarForGender(data.child("gender").getValue(String::class.java).orEmpty()),
             xp = number("xp"),
             streak = data.child("streak_date").getValue(String::class.java)?.let {
                 XpSystem.visibleStreak(number("streak"), it)
+            }?.let { active ->
+                if (StreakRecovery.available(data.child("lost_streak_date").getValue(String::class.java)))
+                    number("lost_streak") else active
             } ?: number("streak"),
+            streakBroken = StreakRecovery.available(data.child("lost_streak_date").getValue(String::class.java)) ||
+                StreakRecovery.available(data.child("streak_date").getValue(String::class.java)),
             learned = if (activeToday) number("learned_today") else 0,
             wrong = if (activeToday) number("wrong_today") else 0,
             description = data.child("description").getValue(String::class.java).orEmpty(),
@@ -1494,7 +1570,11 @@ fun GuestProfileScreen(
             ),
             currencyBalance = number("currency_balance"),
             onFriends = {}, onAvatar = {}, onDescription = {}, onEdit = {},
-            onBack = onBack, onMessage = onMessageClick,
+            onBack = onBack,
+            onMessage = {
+                onMessageClick(data.child("avatar").getValue(String::class.java)
+                    ?: defaultAvatarForGender(data.child("gender").getValue(String::class.java).orEmpty()))
+            },
             onSendDeck = { showSendDeckDialog = true }
         )
     } else {
@@ -1565,7 +1645,7 @@ fun SendDeckDialog(
             modifier = Modifier.fillMaxWidth(),
             solid = true
         ) {
-            Column(Modifier.padding(20.dp).verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 DeckHeading(stringResource(R.string.send_deck_title))
                 Text(stringResource(R.string.send_deck_select_for_format, targetUserNickname), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 16.dp))
                 
@@ -1652,13 +1732,15 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
     
     var profileToView by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<String?>(null) }
+    var selectedChatAvatar by remember { mutableStateOf<String?>(null) }
 
     if (profileToView != null) {
         GuestProfileScreen(
             userNickname = profileToView!!,
             onBack = { profileToView = null },
-            onMessageClick = {
+            onMessageClick = { avatar ->
                 selectedChatUser = profileToView
+                selectedChatAvatar = avatar
                 profileToView = null
                 onChatDetailOpen(true)
             }
@@ -1666,6 +1748,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
     } else if (selectedChatUser != null) {
         ChatDetailScreen(
             recipient = selectedChatUser!!,
+            initialAvatar = selectedChatAvatar,
             onBack = {
                 selectedChatUser = null
                 onChatDetailOpen(false)
@@ -1677,7 +1760,8 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
         var description by remember { mutableStateOf(prefs.getString("user_description", "") ?: "") }
     var isEditingDescription by remember { mutableStateOf(false) }
     
-    var selectedAvatar by remember { mutableStateOf(prefs.getString("user_avatar", "avatar_2") ?: "avatar_2") }
+    var selectedAvatar by remember { mutableStateOf(prefs.getString("user_avatar", null)
+        ?: defaultAvatarForGender(prefs.getString("gender", "unspecified").orEmpty())) }
     var showAvatarDialog by remember { mutableStateOf(false) }
     
     
@@ -1691,15 +1775,31 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
 
     var showFriendsDialog by remember { mutableStateOf(false) }
     val xpPrefs = context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE)
+    val currencyBalance = rememberCurrencyBalance(nickname)
+    var profileStreak by remember { mutableIntStateOf(XpSystem.currentStreak(context)) }
+    var profileStreakBroken by remember { mutableStateOf(XpSystem.brokenStreak(context)) }
+    LaunchedEffect(nickname) {
+        while (true) {
+            XpSystem.syncStreak(context)
+            profileStreak = XpSystem.currentStreak(context)
+            profileStreakBroken = XpSystem.brokenStreak(context)
+            delay(30_000)
+        }
+    }
     ProfileDashboard(
         nickname = nickname,
         shortId = shortId,
         avatar = selectedAvatar,
         xp = xpPrefs.getInt("total_xp", 0),
-        streak = XpSystem.currentStreak(context),
+        streak = profileStreak,
+        streakBroken = profileStreakBroken,
+        onStreakRestored = {
+            profileStreak = XpSystem.currentStreak(context)
+            profileStreakBroken = XpSystem.brokenStreak(context)
+        },
         learned = learnedToday,
         wrong = wrongToday,
-        currencyBalance = rememberCurrencyBalance(nickname),
+        currencyBalance = currencyBalance,
         description = description,
         editing = isEditingDescription,
         onFriends = { showFriendsDialog = true },
@@ -1717,6 +1817,8 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
     if (showAvatarDialog) {
         AvatarPicker(
             current = selectedAvatar,
+            nickname = nickname,
+            balance = currencyBalance,
             onDismiss = { showAvatarDialog = false },
             onSave = { avatar ->
                 selectedAvatar = avatar
@@ -1774,7 +1876,8 @@ fun FriendsDialog(
                                 statusMessage = "Это ваш собственный ID"
                             } else {
                                 searchResultNickname = targetNickname
-                                searchResultAvatar = targetNode.child("avatar").getValue(String::class.java) ?: "🐱"
+                                searchResultAvatar = targetNode.child("avatar").getValue(String::class.java)
+                                    ?: defaultAvatarForGender(targetNode.child("gender").getValue(String::class.java).orEmpty())
                             }
                         } else {
                             statusMessage = "Пользователь не найден"
@@ -1816,7 +1919,9 @@ fun FriendsDialog(
                     db.getReference("users").addListenerForSingleValueEvent(object : ValueEventListener {
                         override fun onDataChange(usersSnap: DataSnapshot) {
                             friendsList = friendIds.mapNotNull { fId ->
-                                val avatar = usersSnap.child(fId).child("avatar").getValue(String::class.java) ?: "🐱"
+                                val friendNode = usersSnap.child(fId)
+                                val avatar = friendNode.child("avatar").getValue(String::class.java)
+                                    ?: defaultAvatarForGender(friendNode.child("gender").getValue(String::class.java).orEmpty())
                                 fId to avatar
                             }
                         }
@@ -1946,7 +2051,7 @@ fun FriendsDialog(
                                                 // Отправляем пуш-уведомление пользователю
                                                 // Игнорируем ошибку, используем стандартную аватарку,
                                                 // так как внутри LaunchedEffect не всегда есть доступ к context
-                                                val userAvatar = "avatar_2"
+                                                val userAvatar = MALE_DEFAULT_AVATAR
                                                 val notificationData = mapOf(
                                                     "action" to "FRIEND_REQUEST",
                                                     "sender" to currentNickname,
@@ -1971,7 +2076,7 @@ fun FriendsDialog(
                                         Box(
                                             modifier = Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                             contentAlignment = Alignment.Center
-                                        ) { AvatarImage(avatar = searchResultAvatar ?: "avatar_2", size = 36.dp) }
+                                        ) { AvatarImage(avatar = searchResultAvatar ?: MALE_DEFAULT_AVATAR, size = 36.dp) }
                                         Spacer(Modifier.width(12.dp))
                                         Text(searchResultNickname!!, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                                     }
@@ -2004,7 +2109,7 @@ fun FriendsDialog(
                                                 db.getReference("friend_requests/$currentNickname/$sender").removeValue()
                                                 
                                                 // Уведомляем отправителя, что мы приняли его заявку
-                                                val userAvatar = "avatar_2"
+                                                val userAvatar = MALE_DEFAULT_AVATAR
                                                 val notificationData = mapOf(
                                                     "action" to "FRIEND_ACCEPT",
                                                     "sender" to currentNickname,
@@ -2266,11 +2371,12 @@ fun SettingsScreen(
                                     prefs.edit().clear().apply()
                                     context.getSharedPreferences(STUDY_PREFS, Context.MODE_PRIVATE).edit().clear().apply()
                                     context.getSharedPreferences("xp_prefs", Context.MODE_PRIVATE).edit().clear().apply()
+                                    context.getSharedPreferences("xp_today_prefs", Context.MODE_PRIVATE).edit().clear().apply()
                                     Toast.makeText(context, context.getString(com.example.myapplication.R.string.msg_logged_out), Toast.LENGTH_SHORT).show()
-                                    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)
-                                    intent?.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                                    val intent = Intent(context, MainActivity::class.java).apply {
+                                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                                    }
                                     context.startActivity(intent)
-                                    Runtime.getRuntime().exit(0)
                                 }
                             },
                             modifier = Modifier.fillMaxWidth()
@@ -2803,6 +2909,7 @@ fun loadChatHistory(context: Context, partner: String): List<ChatMessage> {
 @Composable
 fun ChatDetailScreen(
     recipient: String,
+    initialAvatar: String? = null,
     onBack: () -> Unit,
     onViewProfile: () -> Unit,
     blocks: MutableList<FlashcardBlock>
@@ -2817,7 +2924,7 @@ fun ChatDetailScreen(
     val currentNickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
         .getString(NICKNAME_KEY, null)
         
-    var recipientAvatar by remember { mutableStateOf("avatar_2") }
+    var recipientAvatar by remember(recipient) { mutableStateOf(initialAvatar) }
     var recipientOnline by remember(recipient) { mutableStateOf(false) }
     var recipientLastSeen by remember(recipient) { mutableStateOf<Long?>(null) }
 
@@ -2869,14 +2976,16 @@ fun ChatDetailScreen(
         }
     }
 
-    LaunchedEffect(recipient) {
-        FirebaseDatabase.getInstance().getReference("users/$recipient/avatar")
-            .addListenerForSingleValueEvent(object : ValueEventListener {
-                override fun onDataChange(snapshot: DataSnapshot) {
-                    recipientAvatar = snapshot.getValue(String::class.java) ?: "🐱"
-                }
-                override fun onCancelled(error: DatabaseError) {}
-            })
+    DisposableEffect(recipient) {
+        val avatarRef = FirebaseDatabase.getInstance().getReference("users/$recipient/avatar")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                recipientAvatar = snapshot.getValue(String::class.java) ?: MALE_DEFAULT_AVATAR
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        avatarRef.addValueEventListener(listener)
+        onDispose { avatarRef.removeEventListener(listener) }
     }
 
     // Загрузка локальной истории и прослушивание новых входящих сообщений
@@ -2934,7 +3043,9 @@ fun ChatDetailScreen(
                         .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
-                    AvatarImage(avatar = recipientAvatar, size = 36.dp)
+                    if (recipientAvatar != null) AvatarImage(avatar = recipientAvatar!!, size = 36.dp)
+                    else Icon(Icons.Default.Person, null, Modifier.size(22.dp),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
@@ -3095,7 +3206,7 @@ fun ChatDetailScreen(
 
                                 // Также отправляем как уведомление (существующая логика),
                                 // но добавим имя отправителя, чтобы было понятно от кого
-                                val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", "avatar_2") ?: "avatar_2"
+                                val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", MALE_DEFAULT_AVATAR) ?: MALE_DEFAULT_AVATAR
                                 val notificationData = mapOf(
                                     "action" to "CHAT_MESSAGE",
                                     "sender" to currentNickname,
@@ -3135,11 +3246,13 @@ fun ChatScreen(
     onChatDetailOpen: (Boolean) -> Unit = {}
 ) {
     var users by remember { mutableStateOf<Map<String, UserActivity>>(emptyMap()) }
+    var conversationAvatars by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var showNewChat by remember { mutableStateOf(false) }
     var historyTimes by remember { mutableStateOf<Map<String, Long>>(emptyMap()) }
     var friendsLoading by remember { mutableStateOf(true) }
     var usersError by remember { mutableStateOf<String?>(null) }
     var selectedChatUser by remember { mutableStateOf<String?>(directChatToOpen) }
+    var selectedChatAvatar by remember { mutableStateOf<String?>(null) }
     var profileToView by remember { mutableStateOf<String?>(null) }
     var inboxSnapshot by remember { mutableStateOf<DataSnapshot?>(null) }
     
@@ -3147,6 +3260,7 @@ fun ChatScreen(
     LaunchedEffect(directChatToOpen) {
         if (directChatToOpen != null) {
             selectedChatUser = directChatToOpen
+            selectedChatAvatar = users[directChatToOpen]?.avatar
             onDirectChatHandled()
         }
     }
@@ -3210,7 +3324,8 @@ fun ChatScreen(
                             if (userSnap.exists()) {
                                 val lastActive = userSnap.child("last_active_date").value as? String
                                 val isToday = lastActive == today
-                                val avatar = userSnap.child("avatar").getValue(String::class.java) ?: "🐱"
+                                val avatar = userSnap.child("avatar").getValue(String::class.java)
+                                    ?: defaultAvatarForGender(userSnap.child("gender").getValue(String::class.java).orEmpty())
                                 loadedUsers[friendId] = UserActivity(
                                     if (isToday) (userSnap.child("learned_today").value as? Number)?.toLong().orZero() else 0L,
                                     if (isToday) (userSnap.child("wrong_today").value as? Number)?.toLong().orZero() else 0L,
@@ -3266,6 +3381,21 @@ fun ChatScreen(
     val conversations = (historyTimes.keys + inboxTimes.keys).sortedByDescending {
         maxOf(historyTimes[it] ?: 0L, inboxTimes[it] ?: 0L)
     }
+    DisposableEffect(conversations) {
+        val refs = conversations.map { user ->
+            val ref = FirebaseDatabase.getInstance().getReference("users/$user/avatar")
+            val listener = object : ValueEventListener {
+                override fun onDataChange(snapshot: DataSnapshot) {
+                    val avatar = snapshot.getValue(String::class.java) ?: MALE_DEFAULT_AVATAR
+                    conversationAvatars = conversationAvatars + (user to avatar)
+                }
+                override fun onCancelled(error: DatabaseError) = Unit
+            }
+            ref.addValueEventListener(listener)
+            ref to listener
+        }
+        onDispose { refs.forEach { (ref, listener) -> ref.removeEventListener(listener) } }
+    }
 
     if (showNewChat) {
         Dialog(onDismissRequest = { showNewChat = false }) {
@@ -3291,6 +3421,7 @@ fun ChatScreen(
                                     .clickable {
                                         showNewChat = false
                                         selectedChatUser = name
+                                        selectedChatAvatar = activity.avatar
                                         onChatDetailOpen(true)
                                     }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                     AvatarImage(activity.avatar, size = 40.dp)
@@ -3311,8 +3442,9 @@ fun ChatScreen(
         GuestProfileScreen(
             userNickname = profileToView!!,
             onBack = { profileToView = null },
-            onMessageClick = {
+            onMessageClick = { avatar ->
                 selectedChatUser = profileToView
+                selectedChatAvatar = avatar
                 profileToView = null
                 onChatDetailOpen(true)
             }
@@ -3320,6 +3452,8 @@ fun ChatScreen(
     } else if (selectedChatUser != null) {
         ChatDetailScreen(
             recipient = selectedChatUser!!,
+            initialAvatar = selectedChatAvatar ?: users[selectedChatUser!!]?.avatar
+                ?: conversationAvatars[selectedChatUser!!],
             onBack = {
                 selectedChatUser = null
                 onChatDetailOpen(false)
@@ -3357,6 +3491,7 @@ fun ChatScreen(
                 LazyColumn(modifier = Modifier.weight(1f)) {
                     items(conversations, key = { it }) { user ->
                         val activity = users[user]
+                        val chatAvatar = activity?.avatar ?: conversationAvatars[user]
                         val friendInbox = inboxSnapshot?.child(user)
                         val unreadCount = friendInbox?.childrenCount?.toInt() ?: 0
 
@@ -3371,6 +3506,7 @@ fun ChatScreen(
                                 .clip(RoundedCornerShape(24.dp))
                                 .clickable {
                                     selectedChatUser = user
+                                    selectedChatAvatar = chatAvatar
                                     onChatDetailOpen(true)
                                 }
                         ) {
@@ -3386,7 +3522,9 @@ fun ChatScreen(
                                             .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        AvatarImage(avatar = activity?.avatar ?: "avatar_2", size = 40.dp)
+                                        if (chatAvatar != null) AvatarImage(avatar = chatAvatar, size = 40.dp)
+                                        else Icon(Icons.Default.Person, null, Modifier.size(24.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Spacer(Modifier.width(14.dp))
                                     Text(user, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
@@ -3525,6 +3663,22 @@ fun FlashcardApp(
                 })
         }
     }
+
+    DisposableEffect(Unit) {
+        val connectionRef = FirebaseDatabase.getInstance().getReference(".info/connected")
+        val connectionListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                if (snapshot.getValue(Boolean::class.java) == true) {
+                    val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+                        .getString(NICKNAME_KEY, null)
+                    if (!nickname.isNullOrBlank()) StreakPawRewards.sync(context, nickname)
+                }
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        connectionRef.addValueEventListener(connectionListener)
+        onDispose { connectionRef.removeEventListener(connectionListener) }
+    }
     
     // Слушатель уведомлений от разработчика
     val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString(NICKNAME_KEY, null)
@@ -3655,7 +3809,7 @@ fun FlashcardApp(
                                             FirebaseDatabase.getInstance().getReference("users/$sender/avatar")
                                                 .addListenerForSingleValueEvent(object : ValueEventListener {
                                                     override fun onDataChange(avSnap: DataSnapshot) {
-                                                        val av = avSnap.getValue(String::class.java) ?: "avatar_2"
+                                                        val av = avSnap.getValue(String::class.java) ?: MALE_DEFAULT_AVATAR
                                                         activeInAppBanner = InAppBannerData(
                                                             title = sender,
                                                             message = displayMsg,
@@ -4039,7 +4193,7 @@ fun FlashcardApp(
             },
             onSendReply = { replyText ->
                 val senderNickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString(NICKNAME_KEY, "") ?: ""
-                val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", "avatar_2") ?: "avatar_2"
+                val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", MALE_DEFAULT_AVATAR) ?: MALE_DEFAULT_AVATAR
                 
                 if (senderNickname.isNotBlank()) {
                     // 1. Сохраняем в базу данных
@@ -4068,6 +4222,8 @@ fun FlashcardApp(
             onDismiss = { activeInAppBanner = null }
         )
     }
+
+    DailyRewardsHost(onXpChanged = { currentSessionXp = it })
 }
 
 @Composable
@@ -4104,7 +4260,8 @@ fun BlockSelectionScreen(
 
     val profilePrefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
     val nickname = profilePrefs.getString(NICKNAME_KEY, null)
-    val avatar = profilePrefs.getString("user_avatar", "avatar_2") ?: "avatar_2"
+    val avatar = profilePrefs.getString("user_avatar", null)
+        ?: defaultAvatarForGender(profilePrefs.getString("gender", "unspecified").orEmpty())
     val currencyBalance = rememberCurrencyBalance(nickname)
     val c = MaterialTheme.colorScheme
     if (showCatalog) {
@@ -5131,7 +5288,7 @@ fun sendDeckToUser(
                     ) = Unit
                 })
                 
-            val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", "avatar_2") ?: "avatar_2"
+            val userAvatar = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE).getString("user_avatar", MALE_DEFAULT_AVATAR) ?: MALE_DEFAULT_AVATAR
             val notificationData = mapOf(
                 "action" to "NEW_DECK",
                 "sender" to myNickname,

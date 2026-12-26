@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -26,7 +27,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -36,6 +36,20 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.google.firebase.database.DataSnapshot
+import com.google.firebase.database.DatabaseError
+import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.MutableData
+import com.google.firebase.database.Transaction
+import com.google.firebase.database.ValueEventListener
+
+internal const val FEMALE_DEFAULT_AVATAR = "avatar_1797761924924"
+internal const val MALE_DEFAULT_AVATAR = "avatar_1797762000985"
+internal const val AVATAR_PRICE = 100
+internal fun defaultAvatarForGender(gender: String): String =
+    if (gender == "female") FEMALE_DEFAULT_AVATAR else MALE_DEFAULT_AVATAR
+
+private val freeAvatars = setOf(FEMALE_DEFAULT_AVATAR, MALE_DEFAULT_AVATAR)
 
 private val avatars = linkedMapOf(
     "avatar_1" to R.drawable.avatar_1,
@@ -59,7 +73,8 @@ private val avatars = linkedMapOf(
     "avatar_1797762582295" to R.drawable.avatar_1797762582295,
     "avatar_1797762967583" to R.drawable.avatar_1797762967583,
 )
-private val avatarNames = avatars.keys.toList()
+private val avatarNames = listOf(FEMALE_DEFAULT_AVATAR, MALE_DEFAULT_AVATAR) +
+    avatars.keys.filterNot { it in freeAvatars }
 
 // Each 2048px source is sampled to 256px, independent of screen density.
 private val avatarCache = object : LruCache<Int, Bitmap>(6 * 1024 * 1024) {
@@ -122,10 +137,45 @@ fun AvatarImage(avatar: String, modifier: Modifier = Modifier, size: Dp = 24.dp,
 }
 
 @Composable
-internal fun AvatarPicker(current: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+internal fun AvatarPicker(
+    current: String, nickname: String, balance: Int,
+    onDismiss: () -> Unit, onSave: (String) -> Unit
+) {
     var choice by androidx.compose.runtime.saveable.rememberSaveable(current) { mutableStateOf(current) }
+    var owned by remember(nickname) { mutableStateOf(emptySet<String>()) }
+    var purchasing by remember { mutableStateOf(false) }
+    var purchaseError by remember { mutableStateOf(false) }
     val c = MaterialTheme.colorScheme
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    DisposableEffect(nickname, current) {
+        val userRef = FirebaseDatabase.getInstance().getReference("users/$nickname")
+        val ownedRef = userRef.child("owned_avatars")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                owned = snapshot.children.filter { it.getValue(Boolean::class.java) == true }
+                    .mapNotNull { it.key }.toSet()
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        ownedRef.addValueEventListener(listener)
+        if (current !in freeAvatars && current in avatars) {
+            // Existing selected avatars remain available after the shop is introduced.
+            userRef.runTransaction(object : Transaction.Handler {
+                override fun doTransaction(user: MutableData): Transaction.Result {
+                    if (user.child("avatar").value != current) return Transaction.abort()
+                    user.child("owned_avatars").child(current).value = true
+                    return Transaction.success(user)
+                }
+                override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) = Unit
+            }, false)
+        }
+        onDispose { ownedRef.removeEventListener(listener) }
+    }
+    val choiceOwned = choice in freeAvatars || choice in owned || choice == current
+    val canAfford = balance >= AVATAR_PRICE
+    val actionEnabled = choice != current && !purchasing &&
+        (choiceOwned || (canAfford && nickname.isNotBlank()))
+    Dialog(onDismissRequest = { if (!purchasing) onDismiss() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)) {
         BoxWithConstraints(Modifier.padding(16.dp).widthIn(max = 420.dp).fillMaxWidth()) {
             val compact = maxHeight < 540.dp
             GlassCard(modifier = Modifier.fillMaxWidth(), solid = true) {
@@ -139,7 +189,7 @@ internal fun AvatarPicker(current: String, onDismiss: () -> Unit, onSave: (Strin
                                 Modifier.size(32.dp).clip(closeShape)
                                     .background(c.primary.copy(.09f))
                                     .border(1.dp, c.primary.copy(.18f), closeShape)
-                                    .clickable(role = Role.Button, onClick = onDismiss),
+                                    .clickable(enabled = !purchasing, role = Role.Button, onClick = onDismiss),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(Icons.Default.Close, stringResource(R.string.label_close), Modifier.size(18.dp), tint = c.primary)
@@ -164,24 +214,79 @@ internal fun AvatarPicker(current: String, onDismiss: () -> Unit, onSave: (Strin
                     ) {
                         itemsIndexed(avatarNames, key = { _, name -> name }) { index, name ->
                             val active = choice == name
+                            val unlocked = name in freeAvatars || name in owned || name == current
                             val avatarDescNumber = stringResource(R.string.avatar_number, index + 1)
                             Box(Modifier.aspectRatio(1f).clip(RoundedCornerShape(18.dp))
-                                .selectable(active, role = Role.RadioButton) { choice = name }
+                                .selectable(active, enabled = !purchasing, role = Role.RadioButton) {
+                                    choice = name
+                                    purchaseError = false
+                                }
                                 .semantics { contentDescription = avatarDescNumber }
                                 .border(if (active) 2.dp else 1.dp,
                                     if (active) c.primary else c.onSurface.copy(.12f), RoundedCornerShape(18.dp))
                                 .padding(4.dp)) {
                                 AvatarPhoto(avatars.getValue(name), Modifier.fillMaxSize().clip(RoundedCornerShape(14.dp)))
+                                if (!unlocked) {
+                                    Box(Modifier.align(Alignment.BottomEnd).size(21.dp)
+                                        .background(c.surface.copy(alpha = .92f), CircleShape),
+                                        contentAlignment = Alignment.Center) {
+                                        Icon(Icons.Default.Lock, null, Modifier.size(13.dp), tint = c.primary)
+                                    }
+                                }
                                 if (active) Icon(Icons.Default.Check, null,
-                                    Modifier.align(Alignment.BottomEnd).size(21.dp)
+                                    Modifier.align(Alignment.TopEnd).size(21.dp)
                                         .background(c.primary, CircleShape).padding(3.dp), tint = c.onPrimary)
                             }
                         }
                     }
                     Spacer(Modifier.height(if (compact) 6.dp else 12.dp))
-                    GlassButton(onClick = { onSave(choice) }, enabled = choice != current,
+                    if (purchaseError) Text(stringResource(R.string.avatar_purchase_error),
+                        color = c.error, style = MaterialTheme.typography.bodySmall)
+                    if (!choiceOwned && !canAfford) Text(stringResource(R.string.avatar_not_enough_paws),
+                        color = c.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                    GlassButton(onClick = {
+                        if (choiceOwned) {
+                            onSave(choice)
+                        } else {
+                            purchasing = true
+                            purchaseError = false
+                            val selected = choice
+                            FirebaseDatabase.getInstance().getReference("users/$nickname")
+                                .runTransaction(object : Transaction.Handler {
+                                    override fun doTransaction(user: MutableData): Transaction.Result {
+                                        val ownedAvatar = user.child("owned_avatars").child(selected)
+                                        if (ownedAvatar.value == true || user.child("avatar").value == selected) {
+                                            ownedAvatar.value = true
+                                        } else {
+                                            val paws = (user.child("currency_balance").value as? Number)?.toLong() ?: 0L
+                                            if (paws < AVATAR_PRICE) return Transaction.abort()
+                                            user.child("currency_balance").value = paws - AVATAR_PRICE
+                                            ownedAvatar.value = true
+                                        }
+                                        user.child("avatar").value = selected
+                                        return Transaction.success(user)
+                                    }
+                                    override fun onComplete(error: DatabaseError?, committed: Boolean, snapshot: DataSnapshot?) {
+                                        purchasing = false
+                                        if (error == null && committed &&
+                                            snapshot?.child("owned_avatars/$selected")?.getValue(Boolean::class.java) == true) {
+                                            onSave(selected)
+                                        } else purchaseError = true
+                                    }
+                                }, false)
+                        }
+                    }, enabled = actionEnabled,
                         modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(17.dp)) {
-                        Text(stringResource(R.string.label_save_avatar))
+                        if (choiceOwned) {
+                            Text(stringResource(R.string.label_save_avatar))
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center) {
+                                Text(stringResource(R.string.avatar_buy_for_paws, AVATAR_PRICE))
+                                Spacer(Modifier.width(6.dp))
+                                CurrencyIcon(Modifier.size(22.dp))
+                            }
+                        }
                     }
                 }
             }

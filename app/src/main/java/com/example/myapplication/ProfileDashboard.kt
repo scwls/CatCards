@@ -27,11 +27,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.google.firebase.database.*
+import com.example.myapplication.ui.theme.AppTheme
+import com.example.myapplication.ui.theme.LocalAppTheme
 
 @Composable
 private fun Modifier.profilePanel(tint: Color, strength: Float = .06f): Modifier =
@@ -108,7 +111,7 @@ private fun DatabaseReference.observeProfile(update: (DataSnapshot) -> Unit) =
     })
 
 @Composable
-private fun StreakHelpPopup(onDismiss: () -> Unit) {
+private fun StreakHelpPopup(streak: Int, onRestored: (() -> Unit)?, onDismiss: () -> Unit) {
     val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
     val positionProvider = remember(gap) {
         object : PopupPositionProvider {
@@ -130,11 +133,24 @@ private fun StreakHelpPopup(onDismiss: () -> Unit) {
         Column(Modifier.widthIn(min = 220.dp, max = 280.dp)
             .glass(17, MaterialTheme.colorScheme.primary)
             .background(Color.Black.copy(alpha = .12f), RoundedCornerShape(17.dp))
+            .heightIn(max = 350.dp).verticalScroll(rememberScrollState())
             .padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(stringResource(R.string.streak_help_title), fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
-            Text(stringResource(R.string.streak_help_body, XpSystem.DAILY_QUEST_TARGET),
+            if (onRestored != null) StreakRestoreButton {
+                onRestored()
+                onDismiss()
+            }
+            Text(stringResource(R.string.streak_help_body, XpSystem.DAILY_STUDY_TARGET),
                 style = MaterialTheme.typography.bodySmall)
+            if (onRestored != null) {
+                Text(stringResource(R.string.streak_paw_schedule),
+                    style = MaterialTheme.typography.bodySmall)
+                val (nextDay, nextPaws) = remember(streak) { StreakPawRewards.nextAfter(streak) }
+                Text(stringResource(R.string.streak_paw_next, nextDay, nextPaws),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary)
+            }
         }
     }
 }
@@ -165,7 +181,12 @@ private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float) {
 @Composable
 private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifier) {
     val c = MaterialTheme.colorScheme
-    val tint = if (correct) c.tertiary else c.error
+    val theme = LocalAppTheme.current
+    val tint = when (theme) {
+        AppTheme.BLUE -> if (correct) Color(0xFF8EBCEB) else Color(0xFFD997AE)
+        AppTheme.OBSIDIAN -> if (correct) Color(0xFFC2ACED) else Color(0xFFF19BB0)
+        AppTheme.PINK -> if (correct) Color(0xFF7651A7) else Color(0xFFB64168)
+    }
     val fraction = (value.toFloat() / if (correct) 20 else total.coerceAtLeast(1)).coerceIn(0f, 1f)
     Column(modifier.profilePanel(tint, .075f).padding(15.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -180,13 +201,14 @@ private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifi
             val w = size.width
             val h = size.height
             val track = c.onSurface.copy(.12f)
+            fun curveY(fraction: Float) = h * if (correct) fraction else 1f - fraction
+            val curve = Path().apply {
+                moveTo(0f, curveY(.9f))
+                cubicTo(w * .18f, curveY(.20f), w * .17f, curveY(1.4f), w * .35f, curveY(.24f))
+            }
+            drawPath(curve, tint, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
+            drawCircle(tint, 3.dp.toPx(), Offset(w * .35f, curveY(.24f)))
             if (correct) {
-                val curve = Path().apply {
-                    moveTo(0f, h * .9f)
-                    cubicTo(w * .18f, h * .20f, w * .17f, h * 1.4f, w * .35f, h * .24f)
-                }
-                drawPath(curve, tint, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
-                drawCircle(tint, 3.dp.toPx(), Offset(w * .35f, h * .24f))
                 val r = h * .42f
                 val at = Offset(w - h / 2, h / 2)
                 drawCircle(track, r, at, style = Stroke(3.dp.toPx()))
@@ -196,32 +218,28 @@ private fun DailyStat(value: Int, total: Int, correct: Boolean, modifier: Modifi
                     drawArc(tint, -90f, 360f * fraction, false, at - Offset(r,r),
                         androidx.compose.ui.geometry.Size(2*r, 2*r), style = Stroke(3.dp.toPx(), cap = StrokeCap.Butt))
                 }
-            } else {
-                listOf(.24f, .34f, .48f, .17f).forEachIndexed { index, bar ->
-                    val x = w - (4 - index) * 6.dp.toPx()
-                    drawLine(tint.copy(if (index in 1..2) .9f else .3f), Offset(x, h * .49f),
-                        Offset(x, h * (.49f - bar)), 3.dp.toPx(), StrokeCap.Round)
-                }
             }
         }
     }
 }
 
 @Composable
-private fun Milestones(progress: Float, accent: Color) {
-    val muted = MaterialTheme.colorScheme.onSurface.copy(.16f)
-    val desc = stringResource(R.string.level_progress, (progress * 100).toInt())
-    Row(Modifier.fillMaxWidth().profilePanel(accent, .025f).padding(horizontal = 12.dp, vertical = 9.dp)
-        .semantics { contentDescription = desc },
-        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(Icons.Default.WorkspacePremium, null, Modifier.size(21.dp), tint = accent)
-        repeat(3) { index ->
-            val fill = (progress * 3 - index).coerceIn(0f, 1f)
-            Box(Modifier.weight(1f).height(7.dp).clip(CircleShape).background(muted)) {
-                Box(Modifier.fillMaxWidth(fill).fillMaxHeight().background(accent, CircleShape))
-            }
-            Icon(Icons.Default.Stars, null, Modifier.size(20.dp),
-                tint = if (fill >= 1f) Color(0xFFFFC45B) else muted)
+private fun StreakRewardProgress(streak: Int, accent: Color) {
+    val (target, paws) = StreakPawRewards.nextAfter(streak)
+    val remaining = target - streak
+    Column(Modifier.fillMaxWidth().profilePanel(accent, .025f).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Icon(Icons.Default.LocalFireDepartment, null, Modifier.size(20.dp), tint = accent)
+            Text(pluralStringResource(R.plurals.streak_reward_remaining, remaining, remaining),
+                Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+            Text("+$paws", fontWeight = FontWeight.Bold)
+            CurrencyIcon(Modifier.size(22.dp), stringResource(R.string.currency_balance, paws))
+        }
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape)
+            .background(MaterialTheme.colorScheme.onSurface.copy(.16f))) {
+            Box(Modifier.fillMaxWidth((streak.toFloat() / target).coerceIn(0f, 1f))
+                .fillMaxHeight().background(accent, CircleShape))
         }
     }
 }
@@ -232,7 +250,8 @@ internal fun ProfileDashboard(
     learned: Int, wrong: Int, description: String, editing: Boolean,
     onFriends: () -> Unit, onAvatar: () -> Unit, onDescription: (String) -> Unit, onEdit: () -> Unit,
     onBack: (() -> Unit)? = null, onMessage: (() -> Unit)? = null, onSendDeck: (() -> Unit)? = null,
-    presence: PresenceInfo? = null, currencyBalance: Int = 0
+    presence: PresenceInfo? = null, currencyBalance: Int = 0,
+    onStreakRestored: (() -> Unit)? = null, streakBroken: Boolean = false
 ) {
     val c = MaterialTheme.colorScheme
     val accent = appAccents().profile
@@ -260,7 +279,7 @@ internal fun ProfileDashboard(
             }
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                CurrencyBadge(currencyBalance)
+                if (onBack == null) CurrencyBadge(currencyBalance)
                 if (onBack == null) FriendsPill(nickname, compact, onFriends)
             }
         }
@@ -285,23 +304,26 @@ internal fun ProfileDashboard(
                     Text(nickname + if (shortId.isBlank()) "" else " #$shortId", Modifier.weight(1f, fill = false),
                         fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
                     Box {
-                        Row(Modifier.glass(22, c.error)
+                        val fireColor = if (streakBroken) c.onSurfaceVariant else c.error
+                        Row(Modifier.glass(22, fireColor)
                             .clickable(role = Role.Button) { showStreakHelp = true }
                             .padding(horizontal = 8.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.LocalFireDepartment, stringResource(R.string.day_streak), Modifier.size(16.dp), tint = c.error)
-                            Text("$streak", color = c.error, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                            Icon(Icons.Default.LocalFireDepartment, stringResource(R.string.day_streak), Modifier.size(16.dp), tint = fireColor)
+                            Text("$streak", color = fireColor, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                         }
-                        if (showStreakHelp) StreakHelpPopup { showStreakHelp = false }
+                        if (showStreakHelp) StreakHelpPopup(streak, onStreakRestored) { showStreakHelp = false }
                     }
                 }
                 if (onBack != null && presence != null) PresenceText(presence)
             }
             Column(if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 LevelRing(level, xp, next, progress)
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.xp_to_next_level, next - xp, level + 1), color = c.onSurfaceVariant,
-                    fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
+                if (onBack == null) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(stringResource(R.string.xp_to_next_level, next - xp, level + 1), color = c.onSurfaceVariant,
+                        fontSize = 12.sp, lineHeight = 16.sp, textAlign = TextAlign.Center)
+                }
             }
         }
         Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically,
@@ -318,7 +340,7 @@ internal fun ProfileDashboard(
                 DailyStat(wrong, learned + wrong, false, Modifier.weight(1f).fillMaxHeight())
             }
         }
-        Milestones(progress, appAccents().reward)
+        if (onBack == null) StreakRewardProgress(streak, appAccents().reward)
         Box(Modifier.fillMaxWidth().profilePanel(appAccents().decks).padding(horizontal = 16.dp, vertical = 12.dp)) {
             Icon(Icons.Default.Pets, null, Modifier.align(Alignment.TopEnd).offset((-42).dp, 10.dp)
                 .rotate(18f).size(22.dp), tint = accent.copy(.15f))
