@@ -1120,7 +1120,12 @@ private fun AuthScreen(
                         resetMessage = context.getString(com.example.myapplication.R.string.error_invalid_email)
                     } else {
                         busy = true
-                        auth.setLanguageCode("ru")
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                            auth.setLanguageCode(context.resources.configuration.locales[0].language)
+                        } else {
+                            @Suppress("DEPRECATION")
+                            auth.setLanguageCode(context.resources.configuration.locale.language)
+                        }
                         auth.sendPasswordResetEmail(normalizedEmail)
                             .addOnSuccessListener {
                                 resetMessage = context.getString(com.example.myapplication.R.string.msg_recovery_email_sent)
