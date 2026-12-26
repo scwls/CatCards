@@ -283,5 +283,26 @@
     <string name="error_one">mistake</string>
     <string name="error_few">mistakes</string>
     <string name="error_many">mistakes</string>
-    <string name="deck_progress">✓ %1$d correct • %2$s %3$s</string>
+    <string name="deck_progress">✓ %1$d correct • %2$d %3$s</string>
+    <string name="settings_language">Language</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">English</string>
+    <string name="registration_age">Age</string>
+    <string name="registration_age_error">Enter an age from 1 to 120</string>
+    <string name="registration_gender">Gender</string>
+    <string name="registration_gender_skip">Prefer not to say</string>
+    <string name="registration_gender_male">Male</string>
+    <string name="registration_gender_female">Female</string>
+    <string name="featured_decks_title">Shared library</string>
+    <string name="featured_decks_hint">These decks are available to everyone. Decks from friends stay private.</string>
+    <string name="featured_animals">Animals</string>
+    <string name="featured_food">Food</string>
+    <string name="featured_offline">Online catalog is unavailable. Starter decks are still available.</string>
+    <string name="featured_invalid">This deck has no valid cards.</string>
+    <string name="featured_download_error">Could not load the deck. Try again.</string>
+    <string name="featured_added">Added</string>
+    <string name="featured_add">Add</string>
+    <string name="status_online">Online</string>
+    <string name="status_was_online">Was online</string>
+    <string name="status_last_seen_at">Last seen %1$s</string>
 </resources>

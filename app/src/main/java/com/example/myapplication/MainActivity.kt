@@ -180,6 +180,7 @@ import java.util.Calendar
 import androidx.core.app.NotificationCompat
 import com.google.firebase.database.ChildEventListener
 import com.google.firebase.database.FirebaseDatabase
+import com.google.firebase.database.ServerValue
 import com.google.firebase.database.ValueEventListener
 import com.google.firebase.database.MutableData
 import com.google.firebase.database.Transaction
@@ -728,7 +729,35 @@ fun showAdminMessageNotification(
     notificationManager.notify(notificationId, notification)
 }
 
+private fun initialThemeForGender(gender: String, context: Context): AppTheme? = when (gender) {
+    "male" -> AppTheme.BLUE
+    "female" -> if (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK ==
+        Configuration.UI_MODE_NIGHT_YES) AppTheme.OBSIDIAN else AppTheme.PINK
+    else -> null
+}
+
 class MainActivity : ComponentActivity() {
+    override fun attachBaseContext(base: Context) {
+        val prefs = base.getSharedPreferences(NICKNAME_PREFS, MODE_PRIVATE)
+        val savedLanguage = prefs.getString("app_language", null)
+        val language = if (savedLanguage == "ru" || savedLanguage == "en") {
+            savedLanguage
+        } else {
+            val systemLanguage = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+                base.resources.configuration.locales[0].language
+            } else {
+                @Suppress("DEPRECATION")
+                base.resources.configuration.locale.language
+            }
+            val selected = if (systemLanguage == "ru") "ru" else "en"
+            prefs.edit().putString("app_language", selected).apply()
+            selected
+        }
+        val configuration = android.content.res.Configuration(base.resources.configuration)
+        configuration.setLocale(Locale.forLanguageTag(language))
+        super.attachBaseContext(base.createConfigurationContext(configuration))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -795,6 +824,10 @@ class MainActivity : ComponentActivity() {
                             GoogleNicknameSetupScreen(
                                 email = googlePendingAuth!!.second,
                                 onNicknameSet = {
+                                    initialThemeForGender(prefs.getString("gender", "unspecified").orEmpty(), context)?.let {
+                                        theme = it
+                                        prefs.edit().putString("app_theme", it.name).apply()
+                                    }
                                     googlePendingAuth = null
                                     hasNickname = true
                                 }
@@ -804,7 +837,7 @@ class MainActivity : ComponentActivity() {
                                 onGoogleNeedsNickname = { uid, email ->
                                     googlePendingAuth = Pair(uid, email)
                                 },
-                                onAuthenticated = { uid, email, username, isSignUpAction ->
+                                onAuthenticated = { uid, email, username, isSignUpAction, age, gender ->
                                     if (isSignUpAction) {
                                         val shortId = String.format(Locale.US, "%04d", (0..9999).random())
                                         // При регистрации сохраняем и username, и email, и сгенерированный ID
@@ -815,12 +848,20 @@ class MainActivity : ComponentActivity() {
                                             .putString(NICKNAME_KEY, username)
                                             .putString("email", email)
                                             .putString("short_id", shortId)
+                                            .putInt("age", age)
+                                            .putString("gender", gender)
                                             .apply()
                                         
                                         FirebaseDatabase.getInstance().getReference("users/$username").apply {
                                             child("email").setValue(email)
                                             child("learned_today").setValue(0L)
                                             child("short_id").setValue(shortId)
+                                            child("age").setValue(age)
+                                            child("gender").setValue(gender)
+                                        }
+                                        initialThemeForGender(gender, context)?.let {
+                                            theme = it
+                                            prefs.edit().putString("app_theme", it.name).apply()
                                         }
                                     } else {
                                         // При входе берем никнейм из базы, так как мы его не знаем
@@ -871,7 +912,7 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun AuthScreen(
-    onAuthenticated: (String, String, String, Boolean) -> Unit,
+    onAuthenticated: (String, String, String, Boolean, Int, String) -> Unit,
     onGoogleNeedsNickname: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
@@ -879,6 +920,8 @@ private fun AuthScreen(
     var isSignUp by remember { mutableStateOf(false) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var age by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("unspecified") }
     var username by remember { mutableStateOf("") } // Новое поле для имени пользователя
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
@@ -920,7 +963,7 @@ private fun AuthScreen(
                     user.reload().addOnSuccessListener {
                         if (user.isEmailVerified) {
                             isWaitingForVerification = false
-                            onAuthenticated(user.uid, user.email ?: "", username.trim(), isSignUp)
+                            onAuthenticated(user.uid, user.email ?: "", username.trim(), isSignUp, age.toIntOrNull() ?: 0, gender)
                         }
                     }
                 }
@@ -941,6 +984,8 @@ private fun AuthScreen(
         )
 
         if (isSignUp) {
+            Spacer(Modifier.height(12.dp))
+            RegistrationDetails(age, { age = it }, gender, { gender = it })
             Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp)) {
                 LinearProgressIndicator(
                     progress = { passwordProgress },
@@ -979,6 +1024,8 @@ private fun AuthScreen(
                 error = context.getString(com.example.myapplication.R.string.error_enter_username)
             } else if (!Patterns.EMAIL_ADDRESS.matcher(normalizedEmail).matches()) {
                 error = context.getString(com.example.myapplication.R.string.error_invalid_email)
+            } else if (isSignUp && age.toIntOrNull() !in 1..120) {
+                error = context.getString(R.string.registration_age_error)
             } else if (isSignUp && passwordScore < 3) {
                 error = context.getString(com.example.myapplication.R.string.error_weak_password)
             } else {
@@ -999,7 +1046,7 @@ private fun AuthScreen(
                             // Пытается войти
                             if (user.isEmailVerified) {
                                 // Если это вход (не регистрация), передаем пустую строку, так как мы берем ник из БД
-                                onAuthenticated(user.uid, normalizedEmail, "", isSignUp)
+                                onAuthenticated(user.uid, normalizedEmail, "", isSignUp, 0, "unspecified")
                             } else {
                                 user.sendEmailVerification() // На всякий случай отправляем еще раз
                                 error = context.getString(com.example.myapplication.R.string.error_email_not_verified_email_sent, normalizedEmail)
@@ -1058,7 +1105,7 @@ private fun AuthScreen(
                                                 .putString("email", email)
                                                 .putString("short_id", foundShortId)
                                                 .apply()
-                                            onAuthenticated(uid, email, foundUsername, false)
+                                            onAuthenticated(uid, email, foundUsername, false, 0, "unspecified")
                                         } else {
                                             onGoogleNeedsNickname(uid, email)
                                         }
@@ -1153,6 +1200,8 @@ fun GoogleNicknameSetupScreen(
 ) {
     val context = LocalContext.current
     var nickname by remember { mutableStateOf("") }
+    var age by remember { mutableStateOf("") }
+    var gender by remember { mutableStateOf("unspecified") }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
 
@@ -1203,6 +1252,8 @@ fun GoogleNicknameSetupScreen(
             modifier = Modifier.padding(top = 4.dp, bottom = 16.dp)
         )
 
+        RegistrationDetails(age, { age = it }, gender, { gender = it })
+        Spacer(Modifier.height(16.dp))
         errorMsg?.let {
             Text(
                 it,
@@ -1218,6 +1269,10 @@ fun GoogleNicknameSetupScreen(
                 val cleanNickname = nickname.trim()
                 if (cleanNickname.isBlank()) {
                     errorMsg = "Никнейм не может быть пустым"
+                    return@GlassButton
+                }
+                if (age.toIntOrNull() !in 1..120) {
+                    errorMsg = context.getString(R.string.registration_age_error)
                     return@GlassButton
                 }
                 isSaving = true
@@ -1237,9 +1292,13 @@ fun GoogleNicknameSetupScreen(
                                     .putString(NICKNAME_KEY, cleanNickname)
                                     .putString("email", email)
                                     .putString("short_id", shortId)
+                                    .putInt("age", age.toInt())
+                                    .putString("gender", gender)
                                     .apply()
 
                                 val userRef = db.getReference("users/$cleanNickname")
+                                userRef.child("age").setValue(age.toInt())
+                                userRef.child("gender").setValue(gender)
                                 userRef.child("email").setValue(email)
                                 userRef.child("learned_today").setValue(0L)
                                 userRef.child("short_id").setValue(shortId).addOnCompleteListener { task ->
@@ -1406,6 +1465,10 @@ fun GuestProfileScreen(
             wrong = if (activeToday) number("wrong_today") else 0,
             description = data.child("description").getValue(String::class.java).orEmpty(),
             editing = false,
+            presence = PresenceInfo(
+                data.child("is_online").getValue(Boolean::class.java) == true,
+                (data.child("last_seen").value as? Number)?.toLong()
+            ),
             onFriends = {}, onAvatar = {}, onDescription = {}, onEdit = {},
             onBack = onBack, onMessage = onMessageClick,
             onSendDeck = { showSendDeckDialog = true }
@@ -2392,6 +2455,24 @@ fun SettingsScreen(
                         Text(stringResource(com.example.myapplication.R.string.title_color_theme), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 8.dp))
                         
                         ThemePicker(theme, onThemeChange)
+                        Spacer(Modifier.height(20.dp))
+                        Text(stringResource(R.string.settings_language), style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp))
+                        val selectedLanguage = prefs.getString("app_language", null)
+                            ?: context.resources.configuration.locales[0].language
+                        DeckTabs(shape = buttonShape) {
+                            listOf("ru" to R.string.language_russian, "en" to R.string.language_english)
+                                .forEach { (code, label) ->
+                                    DeckTab(selected = selectedLanguage == code,
+                                        onClick = {
+                                            prefs.edit().putString("app_language", code).apply()
+                                            (context as? Activity)?.recreate()
+                                        },
+                                        shape = buttonShape
+                                    ) { Text(stringResource(label)) }
+                                }
+                        }
                     }
                     "data" -> {
                         var cloudBackupStatus by remember { mutableStateOf<String?>(null) }
@@ -2710,6 +2791,32 @@ fun ChatDetailScreen(
         .getString(NICKNAME_KEY, null)
         
     var recipientAvatar by remember { mutableStateOf("avatar_2") }
+    var recipientOnline by remember(recipient) { mutableStateOf(false) }
+    var recipientLastSeen by remember(recipient) { mutableStateOf<Long?>(null) }
+
+    DisposableEffect(recipient) {
+        val userRef = FirebaseDatabase.getInstance().getReference("users/$recipient")
+        val onlineRef = userRef.child("is_online")
+        val lastSeenRef = userRef.child("last_seen")
+        val onlineListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                recipientOnline = snapshot.getValue(Boolean::class.java) == true
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        val lastSeenListener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                recipientLastSeen = (snapshot.value as? Number)?.toLong()
+            }
+            override fun onCancelled(error: DatabaseError) = Unit
+        }
+        onlineRef.addValueEventListener(onlineListener)
+        lastSeenRef.addValueEventListener(lastSeenListener)
+        onDispose {
+            onlineRef.removeEventListener(onlineListener)
+            lastSeenRef.removeEventListener(lastSeenListener)
+        }
+    }
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, recipient, currentNickname) {
@@ -2785,8 +2892,9 @@ fun ChatDetailScreen(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            GlassIconButton(onClick = onBack) {
-                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.label_back))
+            GlassIconButton(onClick = onBack, shape = RoundedCornerShape(17.dp)) {
+                GlassIcon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.label_back),
+                    tint = MaterialTheme.colorScheme.primary)
             }
             Spacer(Modifier.width(8.dp))
             Row(
@@ -2802,14 +2910,12 @@ fun ChatDetailScreen(
                     AvatarImage(avatar = recipientAvatar, size = 36.dp)
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(
-                    recipient,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(Modifier.weight(1f)) {
+                    Text(recipient, maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    PresenceText(PresenceInfo(recipientOnline, recipientLastSeen))
+                }
             }
         }
         
@@ -3353,7 +3459,7 @@ fun FlashcardApp(
     var pausedSession by rememberSaveable { mutableStateOf<StudySession?>(null) }
     var blockForDialog by rememberSaveable { mutableStateOf<FlashcardBlock?>(null) }
     var isReverseMode by rememberSaveable { mutableStateOf(true) }
-    var availableCloudDecks by remember { mutableStateOf(0) }
+    var downloadingReceivedDecks by remember { mutableStateOf(false) }
     var currentTab by rememberSaveable { mutableStateOf(MainTab.DECKS) }
     var comboBonusToAnimate by remember { mutableStateOf<Int?>(null) }
     var hasUnreadChatMessages by remember { mutableStateOf(false) }
@@ -3418,7 +3524,11 @@ fun FlashcardApp(
                 .getReference("users/$nickname/available_decks_count")
             listener = object : ValueEventListener {
                 override fun onDataChange(snapshot: DataSnapshot) {
-                    availableCloudDecks = snapshot.getValue(Long::class.java)?.toInt()?.coerceAtLeast(0) ?: 0
+                    val availableCloudDecks = snapshot.getValue(Long::class.java)?.toInt()?.coerceAtLeast(0) ?: 0
+                    if (availableCloudDecks > 0 && !downloadingReceivedDecks) {
+                        downloadingReceivedDecks = true
+                        downloadSharedDecks(context, blocks) { downloadingReceivedDecks = false }
+                    }
                 }
 
                 override fun onCancelled(error: DatabaseError) {}
@@ -3434,19 +3544,23 @@ fun FlashcardApp(
 
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner, nickname) {
-        var onlineRef: DatabaseReference? = null
-        if (!nickname.isNullOrBlank()) {
-            onlineRef = FirebaseDatabase.getInstance().getReference("users/$nickname/is_online")
-        }
+        val presenceRef = if (!nickname.isNullOrBlank())
+            FirebaseDatabase.getInstance().getReference("users/$nickname") else null
+        val offlineValues: Map<String, Any> = mapOf(
+            "is_online" to false, "last_seen" to ServerValue.TIMESTAMP
+        )
+        var foreground = false
 
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME || event == Lifecycle.Event.ON_START) {
-                // Приложение открыто (на экране)
-                onlineRef?.setValue(true)
-                onlineRef?.onDisconnect()?.setValue(false)
-            } else if (event == Lifecycle.Event.ON_PAUSE || event == Lifecycle.Event.ON_STOP) {
-                // Приложение свернуто (в фоне)
-                onlineRef?.setValue(false)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                foreground = true
+                presenceRef?.onDisconnect()?.updateChildren(offlineValues)
+                    ?.addOnSuccessListener {
+                        if (foreground) presenceRef?.child("is_online")?.setValue(true)
+                    }
+            } else if (event == Lifecycle.Event.ON_PAUSE) {
+                foreground = false
+                presenceRef?.updateChildren(offlineValues)
             }
         }
         
@@ -3454,7 +3568,7 @@ fun FlashcardApp(
         
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            onlineRef?.setValue(false)
+            if (foreground) presenceRef?.updateChildren(offlineValues)
         }
     }
 
@@ -3667,8 +3781,6 @@ fun FlashcardApp(
                                 blocks.add(block)
                                 saveBlocksToStorage(context, blocks)
                             },
-                            onDownloadClick = { downloadSharedDecks(context, blocks) },
-                            availableCloudDecks = availableCloudDecks,
                             onDeleteBlock = { block ->
                                 val index = blocks.indexOfFirst { it === block }.takeIf { it >= 0 } ?: blocks.indexOf(block)
                                 if (index >= 0) blocks.removeAt(index)
@@ -3939,8 +4051,6 @@ fun BlockSelectionScreen(
     onBlockSelected: (FlashcardBlock) -> Unit,
     onImportClick: () -> Unit,
     onCreateBlock: (FlashcardBlock) -> Unit,
-    onDownloadClick: () -> Unit,
-    availableCloudDecks: Int,
     onDeleteBlock: (FlashcardBlock) -> Unit,
     onRenameBlock: (FlashcardBlock, String) -> Unit,
     modifier: Modifier = Modifier
@@ -3950,6 +4060,7 @@ fun BlockSelectionScreen(
     val isLandscape = LocalConfiguration.current.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     var showAddDeck by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var showCatalog by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     if (showAddDeck) {
         AddDeckDialog(
             onDismiss = { showAddDeck = false },
@@ -3967,6 +4078,18 @@ fun BlockSelectionScreen(
     val nickname = profilePrefs.getString(NICKNAME_KEY, null)
     val avatar = profilePrefs.getString("user_avatar", "avatar_2") ?: "avatar_2"
     val c = MaterialTheme.colorScheme
+    if (showCatalog) {
+        FeaturedDeckCatalog(
+            existingNames = blocks.map { it.name },
+            onBack = { showCatalog = false },
+            onAdd = { block ->
+                if (blocks.none { it.name.equals(block.name, ignoreCase = true) }) {
+                    onCreateBlock(block)
+                }
+            }
+        )
+        return
+    }
     val headerControls = @Composable {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -3978,7 +4101,7 @@ fun BlockSelectionScreen(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         fontSize = 12.sp, color = c.onSurfaceVariant)
                 }
-                CloudDeckButton(availableCloudDecks, onDownloadClick)
+                CloudDeckButton { showCatalog = true }
             }
             Counters(listOf(stringResource(R.string.block_selection_today), stringResource(R.string.block_selection_cards), stringResource(R.string.block_selection_decks)),
                 listOf(learnedToday, blocks.sumOf { it.cards.size }, blocks.size))

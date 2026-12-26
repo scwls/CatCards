@@ -185,7 +185,8 @@ internal fun ProfileDashboard(
     nickname: String, shortId: String, avatar: String, xp: Int, streak: Int,
     learned: Int, wrong: Int, description: String, editing: Boolean,
     onFriends: () -> Unit, onAvatar: () -> Unit, onDescription: (String) -> Unit, onEdit: () -> Unit,
-    onBack: (() -> Unit)? = null, onMessage: (() -> Unit)? = null, onSendDeck: (() -> Unit)? = null
+    onBack: (() -> Unit)? = null, onMessage: (() -> Unit)? = null, onSendDeck: (() -> Unit)? = null,
+    presence: PresenceInfo? = null
 ) {
     val c = MaterialTheme.colorScheme
     val accent = appAccents().profile
@@ -202,8 +203,9 @@ internal fun ProfileDashboard(
             verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (onBack != null) {
-                    GlassIconButton(onClick = onBack, shape = RoundedCornerShape(13.dp)) {
-                        Icon(Icons.Default.Close, stringResource(R.string.close_profile), Modifier.size(18.dp))
+                    GlassIconButton(onClick = onBack, shape = RoundedCornerShape(17.dp)) {
+                        GlassIcon(Icons.Default.Close, stringResource(R.string.close_profile),
+                            tint = c.primary)
                     }
                     Spacer(Modifier.width(8.dp))
                 }
@@ -237,6 +239,7 @@ internal fun ProfileDashboard(
                         Text("$streak", color = c.error, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     }
                 }
+                if (onBack != null && presence != null) PresenceText(presence)
             }
             Column(if (compact) Modifier.fillMaxWidth() else Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                 LevelRing(level, xp, next, progress)

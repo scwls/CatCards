@@ -1,5 +1,9 @@
 {
   "rules": {
+    "featured_decks": {
+      ".read": "auth != null",
+      ".write": false
+    },
     "users": {
       ".read": "auth != null",
       ".indexOn": ["email", "short_id"],

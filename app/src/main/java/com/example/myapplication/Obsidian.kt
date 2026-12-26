@@ -310,19 +310,15 @@ internal fun AddDeckButton(onClick: () -> Unit) {
 }
 
 @Composable
-internal fun CloudDeckButton(count: Int, onCloud: () -> Unit) {
+internal fun CloudDeckButton(onCloud: () -> Unit) {
     val c = MaterialTheme.colorScheme
     val glass = Modifier.clip(CircleShape).background(c.onSurface.copy(.065f))
         .border(1.dp, c.onSurface.copy(.13f), CircleShape)
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         IconButton(onClick = onCloud) {
             Box(glass.size(36.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.CloudQueue, stringResource(R.string.load_from_cloud), Modifier.size(19.dp), tint = c.primary)
+                Icon(Icons.Outlined.CloudQueue, stringResource(R.string.featured_decks_title), Modifier.size(19.dp), tint = c.primary)
             }
-        }
-        if (count > 0) {
-            Text("$count", Modifier.align(Alignment.TopEnd).background(c.error, CircleShape)
-                .padding(horizontal = 5.dp), color = c.onError, fontSize = 11.sp, lineHeight = 16.sp)
         }
     }
 }
@@ -465,7 +461,7 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
                 lineHeight = 17.sp, fontWeight = FontWeight.Bold)
         } else {
             val errors = deckCount(wrong, stringResource(R.string.error_one), stringResource(R.string.error_few), stringResource(R.string.error_many))
-            Text(stringResource(R.string.deck_progress, correct, wrong.toString().padStart(2, '0'), errors),
+            Text(stringResource(R.string.deck_progress, correct, wrong, errors),
                 color = c.onSurface.copy(.76f), fontSize = 12.sp, lineHeight = 17.sp)
         }
     }

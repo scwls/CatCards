@@ -1,6 +1,12 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    // Published catalog decks are uploaded by the project owner in Firebase Console.
+    match /featured_decks/{deckFile} {
+      allow read: if request.auth != null;
+      allow write: if false;
+    }
+
     // В папке decks (колоды, которые мы отправляем)
     match /decks/{nickname}/{allPaths=**} {
       // Читать и записывать файлы могут только авторизованные пользователи

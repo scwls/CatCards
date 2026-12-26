@@ -117,3 +117,37 @@ internal fun AuthAction(enabled: Boolean, google: Boolean = false, onClick: () -
     if (google) GlassOutlinedButton(onClick, modifier, enabled, content = action)
     else GlassButton(onClick, modifier, enabled, content = action)
 }
+
+@Composable
+internal fun RegistrationDetails(
+    age: String, onAgeChange: (String) -> Unit,
+    gender: String, onGenderChange: (String) -> Unit
+) {
+    val shape = RoundedCornerShape(17.dp)
+    OutlinedTextField(
+        value = age,
+        onValueChange = { onAgeChange(it.filter(Char::isDigit).take(3)) },
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(R.string.registration_age)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+        shape = shape,
+        colors = glassFieldColors()
+    )
+    Spacer(Modifier.height(12.dp))
+    Text(stringResource(R.string.registration_gender), style = MaterialTheme.typography.labelLarge)
+    Spacer(Modifier.height(6.dp))
+    DeckTabs(shape = shape) {
+        listOf(
+            "unspecified" to R.string.registration_gender_skip,
+            "male" to R.string.registration_gender_male,
+            "female" to R.string.registration_gender_female
+        ).forEach { (value, label) ->
+            DeckTab(selected = gender == value, onClick = { onGenderChange(value) },
+                shape = shape) {
+                Text(stringResource(label), maxLines = 2, textAlign = TextAlign.Center,
+                    fontSize = 12.sp, lineHeight = 15.sp)
+            }
+        }
+    }
+}

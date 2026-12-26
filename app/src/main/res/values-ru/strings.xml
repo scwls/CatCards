@@ -279,5 +279,26 @@
     <string name="error_one">ошибка</string>
     <string name="error_few">ошибки</string>
     <string name="error_many">ошибок</string>
-    <string name="deck_progress">✓ %1$d верно • %2$s %3$s</string>
+    <string name="deck_progress">✓ %1$d верно • %2$d %3$s</string>
+    <string name="settings_language">Язык приложения</string>
+    <string name="language_russian">Русский</string>
+    <string name="language_english">English</string>
+    <string name="registration_age">Возраст</string>
+    <string name="registration_age_error">Укажите возраст от 1 до 120 лет</string>
+    <string name="registration_gender">Пол</string>
+    <string name="registration_gender_skip">Не указывать</string>
+    <string name="registration_gender_male">Мужской</string>
+    <string name="registration_gender_female">Женский</string>
+    <string name="featured_decks_title">Общая библиотека</string>
+    <string name="featured_decks_hint">Эти колоды доступны всем. Колоды от друзей сюда не попадают.</string>
+    <string name="featured_animals">Животные</string>
+    <string name="featured_food">Еда</string>
+    <string name="featured_offline">Облачный каталог недоступен. Стартовые колоды работают без сети.</string>
+    <string name="featured_invalid">В этой колоде нет корректных карточек.</string>
+    <string name="featured_download_error">Не удалось загрузить колоду. Попробуйте ещё раз.</string>
+    <string name="featured_added">Добавлена</string>
+    <string name="featured_add">Добавить</string>
+    <string name="status_online">Онлайн</string>
+    <string name="status_was_online">Был в сети</string>
+    <string name="status_last_seen_at">Был в сети %1$s</string>
 </resources>
