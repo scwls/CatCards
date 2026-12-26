@@ -305,7 +305,7 @@ internal fun AddDeckButton(onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Icon(Icons.Default.Add, null, Modifier.size(17.dp), tint = accent)
-        Text("Добавить колоду", color = accent, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(R.string.add_deck), color = accent, fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -317,7 +317,7 @@ internal fun CloudDeckButton(count: Int, onCloud: () -> Unit) {
     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
         IconButton(onClick = onCloud) {
             Box(glass.size(36.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.Outlined.CloudQueue, "Загрузить из облака", Modifier.size(19.dp), tint = c.primary)
+                Icon(Icons.Outlined.CloudQueue, stringResource(R.string.load_from_cloud), Modifier.size(19.dp), tint = c.primary)
             }
         }
         if (count > 0) {
@@ -334,21 +334,24 @@ internal fun DirectionSwitch(originalSelected: Boolean, onSwitch: () -> Unit) {
         AppTheme.OBSIDIAN -> Color(0xFFFFB4A2)
         else -> c.primary
     }
+    val originalLabel = stringResource(R.string.label_original)
+    val translationLabel = stringResource(R.string.label_translation)
+    val switchLabel = stringResource(R.string.switch_direction)
     val ink = c.onSurface
     val rim = Brush.verticalGradient(listOf(ink.copy(.20f), ink.copy(.07f), ink.copy(.12f)))
     Row(
         Modifier.minimumInteractiveComponentSize().clip(CircleShape)
             .background(Brush.verticalGradient(0f to ink.copy(.13f), .13f to ink.copy(.055f), 1f to ink.copy(.045f)))
             .border(1.dp, rim, CircleShape)
-            .semantics { stateDescription = if (originalSelected) "Оригинал" else "Перевод" }
-            .clickable(role = Role.Button, onClickLabel = "Сменить направление", onClick = onSwitch)
+            .semantics { stateDescription = if (originalSelected) originalLabel else translationLabel }
+            .clickable(role = Role.Button, onClickLabel = switchLabel, onClick = onSwitch)
             .padding(horizontal = 12.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
             Box(Modifier.size(5.dp).background(if (originalSelected) dot else Color.Transparent, CircleShape))
-            Text("Оригинал", color = ink.copy(if (originalSelected) 1f else .55f),
+            Text(originalLabel, color = ink.copy(if (originalSelected) 1f else .55f),
                 fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
         }
         Box(Modifier.size(22.dp).background(ink.copy(.075f), CircleShape)
@@ -356,7 +359,7 @@ internal fun DirectionSwitch(originalSelected: Boolean, onSwitch: () -> Unit) {
             Icon(Icons.Default.SwapHoriz, null, Modifier.size(16.dp), tint = ink)
         }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("Перевод", color = ink.copy(if (originalSelected) .55f else 1f),
+            Text(translationLabel, color = ink.copy(if (originalSelected) .55f else 1f),
                 fontSize = 11.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold)
             Box(Modifier.size(5.dp).background(if (originalSelected) Color.Transparent else dot, CircleShape))
         }
@@ -397,13 +400,13 @@ internal fun StudyHeader(mode: String, scores: List<Int>, xp: Int, back: () -> U
         val compact = maxHeight < 540.dp
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = back, modifier = Modifier.glass(30)) { Text("← Назад") }
+                TextButton(onClick = back, modifier = Modifier.glass(30)) { Text("← " + stringResource(R.string.label_back)) }
                 Text(mode, modifier = Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.sp, fontSize = 14.sp)
                 Text("$xp XP", Modifier.glass(24).padding(horizontal = 12.dp, vertical = 7.dp), fontSize = 12.sp, color = c.primary, fontFamily = FontFamily.Monospace)
             }
             if (!compact) {
                 Spacer(Modifier.height(12.dp))
-                Counters(listOf("Неверно", "Всего", "Верно"),
+                Counters(listOf(stringResource(R.string.study_wrong), stringResource(R.string.study_total), stringResource(R.string.study_correct)),
                     scores, true)
             }
         }
@@ -442,7 +445,7 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
                 .padding(horizontal = 10.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("$wordCount", color = accent, fontFamily = FontFamily.Monospace, fontSize = 12.sp,
                     fontWeight = FontWeight.Bold, lineHeight = 17.sp)
-                Text(" " + deckCount(wordCount, "слово", "слова", "слов"), fontSize = 11.sp,
+                Text(" " + deckCount(wordCount, stringResource(R.string.word_one), stringResource(R.string.word_few), stringResource(R.string.word_many)), fontSize = 11.sp,
                     lineHeight = 17.sp, color = c.onSurface.copy(.8f))
             }
         }
@@ -458,11 +461,11 @@ internal fun DeckSummary(block: FlashcardBlock, index: Int, modifier: Modifier =
         }
         Spacer(Modifier.height(12.dp))
         if (correct + wrong == 0) {
-            Text("Новая колода", color = accent, fontSize = 12.sp,
+            Text(stringResource(R.string.new_deck), color = accent, fontSize = 12.sp,
                 lineHeight = 17.sp, fontWeight = FontWeight.Bold)
         } else {
-            val errors = deckCount(wrong, "ошибка", "ошибки", "ошибок")
-            Text("✓ $correct верно • ${wrong.toString().padStart(2, '0')} $errors",
+            val errors = deckCount(wrong, stringResource(R.string.error_one), stringResource(R.string.error_few), stringResource(R.string.error_many))
+            Text(stringResource(R.string.deck_progress, correct, wrong.toString().padStart(2, '0'), errors),
                 color = c.onSurface.copy(.76f), fontSize = 12.sp, lineHeight = 17.sp)
         }
     }

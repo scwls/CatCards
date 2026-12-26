@@ -246,7 +246,6 @@
 
     <!-- AddDeckDialog -->
     <string name="new_deck">New deck</string>
-    <string name="add_deck">Add deck</string>
     <string name="choose_adding_method">Choose adding method</string>
     <string name="import_csv">Import CSV</string>
     <string name="create">Create</string>
@@ -270,4 +269,19 @@
 
     <!-- NotificationApp -->
     <string name="developer_messages">Developer messages</string>
+    <string name="label_original">Original</string>
+    <string name="label_translation">Translation</string>
+    <string name="switch_direction">Switch direction</string>
+    <string name="add_deck">Add deck</string>
+    <string name="load_from_cloud">Load from cloud</string>
+    <string name="study_wrong">Wrong</string>
+    <string name="study_total">Total</string>
+    <string name="study_correct">Correct</string>
+    <string name="word_one">word</string>
+    <string name="word_few">words</string>
+    <string name="word_many">words</string>
+    <string name="error_one">mistake</string>
+    <string name="error_few">mistakes</string>
+    <string name="error_many">mistakes</string>
+    <string name="deck_progress">✓ %1$d correct • %2$s %3$s</string>
 </resources>

@@ -242,7 +242,6 @@
 
     <!-- AddDeckDialog -->
     <string name="new_deck">Новая колода</string>
-    <string name="add_deck">Добавить колоду</string>
     <string name="choose_adding_method">Выберите способ добавления</string>
     <string name="import_csv">Импортировать CSV</string>
     <string name="create">Создать</string>
@@ -266,4 +265,19 @@
 
     <!-- NotificationApp -->
     <string name="developer_messages">Сообщения от разработчика</string>
+    <string name="label_original">Оригинал</string>
+    <string name="label_translation">Перевод</string>
+    <string name="switch_direction">Сменить направление</string>
+    <string name="add_deck">Добавить колоду</string>
+    <string name="load_from_cloud">Загрузить из облака</string>
+    <string name="study_wrong">Неверно</string>
+    <string name="study_total">Всего</string>
+    <string name="study_correct">Верно</string>
+    <string name="word_one">слово</string>
+    <string name="word_few">слова</string>
+    <string name="word_many">слов</string>
+    <string name="error_one">ошибка</string>
+    <string name="error_few">ошибки</string>
+    <string name="error_many">ошибок</string>
+    <string name="deck_progress">✓ %1$d верно • %2$s %3$s</string>
 </resources>
