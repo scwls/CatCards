@@ -129,6 +129,7 @@ private fun StreakHelpPopup(onDismiss: () -> Unit) {
         properties = PopupProperties(focusable = true)) {
         Column(Modifier.widthIn(min = 220.dp, max = 280.dp)
             .glass(17, MaterialTheme.colorScheme.primary)
+            .background(Color.Black.copy(alpha = .12f), RoundedCornerShape(17.dp))
             .padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Text(stringResource(R.string.streak_help_title), fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
@@ -231,7 +232,7 @@ internal fun ProfileDashboard(
     learned: Int, wrong: Int, description: String, editing: Boolean,
     onFriends: () -> Unit, onAvatar: () -> Unit, onDescription: (String) -> Unit, onEdit: () -> Unit,
     onBack: (() -> Unit)? = null, onMessage: (() -> Unit)? = null, onSendDeck: (() -> Unit)? = null,
-    presence: PresenceInfo? = null
+    presence: PresenceInfo? = null, currencyBalance: Int = 0
 ) {
     val c = MaterialTheme.colorScheme
     val accent = appAccents().profile
@@ -257,7 +258,11 @@ internal fun ProfileDashboard(
                 }
                 DeckHeading(stringResource(R.string.profile))
             }
-            if (onBack == null) FriendsPill(nickname, compact, onFriends)
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                CurrencyBadge(currencyBalance)
+                if (onBack == null) FriendsPill(nickname, compact, onFriends)
+            }
         }
         FlowRow(Modifier.fillMaxWidth().profilePanel(accent, .04f).padding(if (compact) 12.dp else 16.dp),
             maxItemsInEachRow = if (compact) 1 else 2,

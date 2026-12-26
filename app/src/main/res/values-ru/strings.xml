@@ -303,4 +303,5 @@
     <string name="status_last_seen_at">Был в сети %1$s</string>
     <string name="streak_help_title">Как работает огонёк</string>
     <string name="streak_help_body">Изучите %1$d разных карточек за день, чтобы увеличить серию. Повтор одной карточки в другом режиме не засчитывается снова. Выполняйте норму каждый день: пропуск дня сбрасывает серию.</string>
+    <string name="currency_balance">Лапки: %1$d</string>
 </resources>

@@ -876,6 +876,7 @@ class MainActivity : ComponentActivity() {
                                             child("short_id").setValue(shortId)
                                             child("age").setValue(age)
                                             child("gender").setValue(gender)
+                                            child("currency_balance").setValue(0L)
                                         }
                                         initialThemeForGender(gender, context)?.let {
                                             theme = it
@@ -1319,6 +1320,7 @@ fun GoogleNicknameSetupScreen(
                                 userRef.child("gender").setValue(gender)
                                 userRef.child("email").setValue(email)
                                 userRef.child("learned_today").setValue(0L)
+                                userRef.child("currency_balance").setValue(0L)
                                 userRef.child("short_id").setValue(shortId).addOnCompleteListener { task ->
                                     if (task.isSuccessful) {
                                         onNicknameSet(cleanNickname)
@@ -1490,6 +1492,7 @@ fun GuestProfileScreen(
                 data.child("is_online").getValue(Boolean::class.java) == true,
                 (data.child("last_seen").value as? Number)?.toLong()
             ),
+            currencyBalance = number("currency_balance"),
             onFriends = {}, onAvatar = {}, onDescription = {}, onEdit = {},
             onBack = onBack, onMessage = onMessageClick,
             onSendDeck = { showSendDeckDialog = true }
@@ -1696,6 +1699,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
         streak = XpSystem.currentStreak(context),
         learned = learnedToday,
         wrong = wrongToday,
+        currencyBalance = rememberCurrencyBalance(nickname),
         description = description,
         editing = isEditingDescription,
         onFriends = { showFriendsDialog = true },
@@ -4101,6 +4105,7 @@ fun BlockSelectionScreen(
     val profilePrefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
     val nickname = profilePrefs.getString(NICKNAME_KEY, null)
     val avatar = profilePrefs.getString("user_avatar", "avatar_2") ?: "avatar_2"
+    val currencyBalance = rememberCurrencyBalance(nickname)
     val c = MaterialTheme.colorScheme
     if (showCatalog) {
         FeaturedDeckCatalog(
@@ -4125,6 +4130,7 @@ fun BlockSelectionScreen(
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         fontSize = 12.sp, color = c.onSurfaceVariant)
                 }
+                CurrencyBadge(currencyBalance)
                 CloudDeckButton { showCatalog = true }
             }
             Counters(listOf(stringResource(R.string.block_selection_today), stringResource(R.string.block_selection_cards), stringResource(R.string.block_selection_decks)),

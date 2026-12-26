@@ -307,4 +307,5 @@
     <string name="status_last_seen_at">Last seen %1$s</string>
     <string name="streak_help_title">How the streak works</string>
     <string name="streak_help_body">Study %1$d different cards in a day to increase your streak. Repeating the same card in another mode does not count again. Reach the goal on consecutive days; missing a day resets the streak.</string>
+    <string name="currency_balance">Paws: %1$d</string>
 </resources>
