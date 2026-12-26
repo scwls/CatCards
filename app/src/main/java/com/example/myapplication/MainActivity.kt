@@ -228,10 +228,38 @@ object XpSystem {
     private const val CURRENT_STREAK = "current_streak"
     private const val LAST_STREAK_DATE = "last_streak_date"
     private const val CARDS_STUDIED_TODAY_QUEST = "cards_studied_today_quest"
-    private const val DAILY_QUEST_TARGET = 30
+    const val DAILY_QUEST_TARGET = 30
 
     private fun getTodayString(): String {
         return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    }
+
+    private fun getYesterdayString(): String {
+        val calendar = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
+        return SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+    }
+
+    fun visibleStreak(streak: Int, lastStreakDate: String?): Int =
+        if (lastStreakDate == getTodayString() || lastStreakDate == getYesterdayString()) streak else 0
+
+    fun currentStreak(context: Context): Int {
+        val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
+        return visibleStreak(prefs.getInt(CURRENT_STREAK, 0), prefs.getString(LAST_STREAK_DATE, null))
+    }
+
+    fun syncStreak(context: Context) {
+        val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
+        val lastDate = prefs.getString(LAST_STREAK_DATE, null) ?: return
+        val active = visibleStreak(prefs.getInt(CURRENT_STREAK, 0), lastDate)
+        if (active != prefs.getInt(CURRENT_STREAK, 0)) {
+            prefs.edit().putInt(CURRENT_STREAK, active).apply()
+        }
+        val nickname = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
+            .getString(NICKNAME_KEY, null)
+        if (!nickname.isNullOrBlank()) {
+            FirebaseDatabase.getInstance().getReference("users/$nickname")
+                .updateChildren(mapOf("streak" to active, "streak_date" to lastDate))
+        }
     }
 
     fun awardXp(context: Context, amount: Int) {
@@ -302,16 +330,10 @@ object XpSystem {
                     awardedBaseXp = finalXP
                 }
 
-                val currentQuestCount = prefs.getInt(CARDS_STUDIED_TODAY_QUEST, 0)
-                if (currentQuestCount < DAILY_QUEST_TARGET) {
-                    val newQuestCount = currentQuestCount + 1
-                    prefs.edit().putInt(CARDS_STUDIED_TODAY_QUEST, newQuestCount).apply()
-
-                    if (newQuestCount == DAILY_QUEST_TARGET) {
-                        processStreakLogic(context)
-                    }
-                }
             }
+            val studiedToday = getLearnedToday(context)
+            prefs.edit().putInt(CARDS_STUDIED_TODAY_QUEST, studiedToday).apply()
+            if (studiedToday >= DAILY_QUEST_TARGET) processStreakLogic(context)
         } else {
             comboCounter = 0
             val currentMistakes = todayPrefs.getInt("mistakes_$cardHash", 0)
@@ -324,18 +346,13 @@ object XpSystem {
         val today = getTodayString()
         val prefs = context.getSharedPreferences(XP_PREFS, Context.MODE_PRIVATE)
         val lastStreakDate = prefs.getString(LAST_STREAK_DATE, "")
-        
-        val calendar = Calendar.getInstance()
-        calendar.add(Calendar.DAY_OF_YEAR, -1)
-        val yesterday = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(calendar.time)
+        if (lastStreakDate == today) return
+
+        val yesterday = getYesterdayString()
 
         var streak = prefs.getInt(CURRENT_STREAK, 0)
 
-        if (lastStreakDate == yesterday) {
-            streak++
-        } else if (lastStreakDate != today) {
-            streak = 1
-        }
+        streak = if (lastStreakDate == yesterday) streak + 1 else 1
         
         prefs.edit()
             .putInt(CURRENT_STREAK, streak)
@@ -346,7 +363,8 @@ object XpSystem {
         val nicknamePrefs = context.getSharedPreferences(NICKNAME_PREFS, Context.MODE_PRIVATE)
         val nickname = nicknamePrefs.getString(NICKNAME_KEY, null)
         if (!nickname.isNullOrEmpty()) {
-            FirebaseDatabase.getInstance().getReference("users/$nickname/streak").setValue(streak)
+            FirebaseDatabase.getInstance().getReference("users/$nickname")
+                .updateChildren(mapOf("streak" to streak, "streak_date" to today))
         }
         
         val streakBonus = when {
@@ -1460,7 +1478,10 @@ fun GuestProfileScreen(
             nickname = userNickname,
             shortId = data.child("short_id").getValue(String::class.java).orEmpty(),
             avatar = data.child("avatar").getValue(String::class.java) ?: "avatar_2",
-            xp = number("xp"), streak = number("streak"),
+            xp = number("xp"),
+            streak = data.child("streak_date").getValue(String::class.java)?.let {
+                XpSystem.visibleStreak(number("streak"), it)
+            } ?: number("streak"),
             learned = if (activeToday) number("learned_today") else 0,
             wrong = if (activeToday) number("wrong_today") else 0,
             description = data.child("description").getValue(String::class.java).orEmpty(),
@@ -1672,7 +1693,7 @@ fun ProfileScreen(blocks: MutableList<FlashcardBlock>, onChatDetailOpen: (Boolea
         shortId = shortId,
         avatar = selectedAvatar,
         xp = xpPrefs.getInt("total_xp", 0),
-        streak = xpPrefs.getInt("current_streak", 0),
+        streak = XpSystem.currentStreak(context),
         learned = learnedToday,
         wrong = wrongToday,
         description = description,
@@ -2131,7 +2152,7 @@ fun SettingsScreen(
 
     if (currentDestination != null) {
         @OptIn(ExperimentalMaterial3Api::class)
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
             onDismissRequest = { currentDestination = null },
             sheetState = sheetState,
@@ -2142,7 +2163,7 @@ fun SettingsScreen(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .fillMaxHeight(0.9f)
+                    .heightIn(max = LocalConfiguration.current.screenHeightDp.dp * 0.94f)
                     .imePadding()
                     .deckPanel(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), solid = true)
                     .padding(horizontal = 20.dp, vertical = 16.dp)
@@ -2152,7 +2173,7 @@ fun SettingsScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(bottom = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     val (titleText, sectionAccent) = when (currentDestination) {
@@ -2162,9 +2183,11 @@ fun SettingsScreen(
                         "data" -> stringResource(com.example.myapplication.R.string.title_data) to dataAccent
                         else -> stringResource(com.example.myapplication.R.string.title_settings) to MaterialTheme.colorScheme.primary
                     }
-                    DeckHeading(titleText, accent = sectionAccent)
-                    GlassIconButton(shape = RoundedCornerShape(13.dp), onClick = { currentDestination = null }) {
-                        GlassIcon(Icons.Filled.Close, contentDescription = stringResource(com.example.myapplication.R.string.label_close))
+                    DeckHeading(titleText, Modifier.weight(1f), accent = sectionAccent)
+                    GlassIconButton(shape = RoundedCornerShape(17.dp), onClick = { currentDestination = null }) {
+                        GlassIcon(Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.label_back),
+                            tint = MaterialTheme.colorScheme.primary)
                     }
                 }
 
@@ -3471,6 +3494,7 @@ fun FlashcardApp(
 
     // После переустановки восстанавливаем колоды из базы по авторизованному аккаунту.
     LaunchedEffect(Unit) {
+        XpSystem.syncStreak(context)
         val uid = FirebaseAuth.getInstance().currentUser?.uid
         if (!uid.isNullOrBlank()) {
             FirebaseDatabase.getInstance().getReference("users/$uid/flashcards")

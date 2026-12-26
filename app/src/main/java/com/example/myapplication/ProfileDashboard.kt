@@ -13,15 +13,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.google.firebase.database.*
 
 @Composable
@@ -63,14 +72,19 @@ private fun FriendsPill(nickname: String, compact: Boolean, onClick: () -> Unit)
                 Row(horizontalArrangement = Arrangement.spacedBy((-7).dp)) {
                     names.forEach { name ->
                         key(name) {
-                            var photo by remember { mutableStateOf("🐱") }
+                            var photo by remember { mutableStateOf<String?>(null) }
                             DisposableEffect(name) {
                                 val ref = db.getReference("users/$name/avatar")
-                                val listener = ref.observeProfile { photo = it.value as? String ?: "🐱" }
+                                val listener = ref.observeProfile {
+                                    photo = (it.value as? String)?.takeIf(String::isNotBlank) ?: "avatar_2"
+                                }
                                 onDispose { ref.removeEventListener(listener) }
                             }
-                            Box(Modifier.size(26.dp).background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
-                                contentAlignment = Alignment.Center) { AvatarImage(photo, size = 24.dp) }
+                            Box(Modifier.size(26.dp)
+                                .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .45f), CircleShape),
+                                contentAlignment = Alignment.Center) {
+                                photo?.let { AvatarImage(it, size = 24.dp) }
+                            }
                         }
                     }
                     if (count > names.size) {
@@ -92,6 +106,37 @@ private fun DatabaseReference.observeProfile(update: (DataSnapshot) -> Unit) =
         override fun onDataChange(snapshot: DataSnapshot) = update(snapshot)
         override fun onCancelled(error: DatabaseError) = Unit
     })
+
+@Composable
+private fun StreakHelpPopup(onDismiss: () -> Unit) {
+    val gap = with(LocalDensity.current) { 8.dp.roundToPx() }
+    val positionProvider = remember(gap) {
+        object : PopupPositionProvider {
+            override fun calculatePosition(
+                anchorBounds: IntRect, windowSize: IntSize,
+                layoutDirection: LayoutDirection, popupContentSize: IntSize
+            ): IntOffset {
+                val x = anchorBounds.left.coerceIn(gap,
+                    (windowSize.width - popupContentSize.width - gap).coerceAtLeast(gap))
+                val below = anchorBounds.bottom + gap
+                val y = if (below + popupContentSize.height <= windowSize.height - gap) below
+                    else (anchorBounds.top - popupContentSize.height - gap).coerceAtLeast(gap)
+                return IntOffset(x, y)
+            }
+        }
+    }
+    Popup(popupPositionProvider = positionProvider, onDismissRequest = onDismiss,
+        properties = PopupProperties(focusable = true)) {
+        Column(Modifier.widthIn(min = 220.dp, max = 280.dp)
+            .glass(17, MaterialTheme.colorScheme.primary)
+            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(stringResource(R.string.streak_help_title), fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary)
+            Text(stringResource(R.string.streak_help_body, XpSystem.DAILY_QUEST_TARGET),
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
 
 @Composable
 private fun LevelRing(level: Int, xp: Int, next: Int, progress: Float) {
@@ -196,6 +241,7 @@ internal fun ProfileDashboard(
     val progress = ((xp - base).toFloat() / (next - base).coerceAtLeast(1)).coerceIn(0f, 1f)
     val fontScale = androidx.compose.ui.platform.LocalDensity.current.fontScale
     val compact = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp / fontScale < 360f
+    var showStreakHelp by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())
         .padding(horizontal = 20.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -233,10 +279,15 @@ internal fun ProfileDashboard(
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(nickname + if (shortId.isBlank()) "" else " #$shortId", Modifier.weight(1f, fill = false),
                         fontWeight = FontWeight.Bold, fontSize = 17.sp, lineHeight = 21.sp)
-                    Row(Modifier.glass(22, c.error).padding(horizontal = 8.dp, vertical = 5.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.LocalFireDepartment, stringResource(R.string.day_streak), Modifier.size(16.dp), tint = c.error)
-                        Text("$streak", color = c.error, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Box {
+                        Row(Modifier.glass(22, c.error)
+                            .clickable(role = Role.Button) { showStreakHelp = true }
+                            .padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.LocalFireDepartment, stringResource(R.string.day_streak), Modifier.size(16.dp), tint = c.error)
+                            Text("$streak", color = c.error, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        }
+                        if (showStreakHelp) StreakHelpPopup { showStreakHelp = false }
                     }
                 }
                 if (onBack != null && presence != null) PresenceText(presence)
